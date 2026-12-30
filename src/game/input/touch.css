@@ -1,0 +1,63 @@
+section > * {
+  position: fixed;
+  border: 1px solid #fffe;
+  box-shadow: 0 1px 6px #23252922;
+  background: #40454d42;
+  opacity: 0.68;
+  border-radius: 50%;
+  width: 62px;
+  height: 62px;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+section button:active {
+  background: #ffffff80;
+}
+#pad {
+  width: 108px;
+  height: 108px;
+  left: max(15vw, 82px);
+  top: calc(100% - 99px - env(safe-area-inset-bottom));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#pad span {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  background: #f4f5f68c;
+  border: 1px solid #fffc;
+}
+#jump {
+  right: max(5vw, 24px);
+  bottom: calc(48px + env(safe-area-inset-bottom));
+}
+#sprint {
+  right: calc(max(5vw, 24px) + 70px);
+  bottom: calc(106px + env(safe-area-inset-bottom));
+  width: 54px;
+  height: 54px;
+}
+svg {
+  width: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+  pointer-events: none;
+}
+aside {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  padding: 12px;
+  background: #16191dda;
+  color: white;
+  font: 13px/1.6 monospace;
+}
+aside button {
+  padding: 6px;
+  margin: 6px 4px 0 0;
+}
