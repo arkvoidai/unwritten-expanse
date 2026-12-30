@@ -160,3 +160,44 @@ test("ecological transect and 500 metre stream", async ({ page }) => {
   expect(run.average).toBeLessThan(1.5);
   expect(errors).toEqual([]);
 });
+
+test("wind and nearby actor deform grass in the shader", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => window.game?.ready, null, {
+    timeout: 90000,
+  });
+  await page.evaluate(() => {
+    const g = window.game,
+      c = g.rig.camera;
+    c.getEngine().stopRenderLoop();
+    g.setTimeOfDay(10);
+    c.position.set(4, g.field.at(4, -246) + 1.45, -246);
+    c.rotation.set(Math.PI / 2, 0, 0);
+  });
+  async function view(phase: number, push: boolean) {
+    const url = await page.evaluate(
+      ({ phase, push }) => {
+        const g = window.game,
+          v = g.vegetation.foliage;
+        v.wind.y = phase;
+        if (push) v.pushers[1].set(4, g.field.at(4, -246), -246);
+        g.rig.camera.getScene().render();
+        return document.querySelector("canvas")!.toDataURL();
+      },
+      { phase, push },
+    );
+    return PNG.sync.read(Buffer.from(url.split(",")[1], "base64")).data;
+  }
+  const still = await view(0, false),
+    gust = await view(2, false),
+    bent = await view(2, true);
+  let wind = 0,
+    actor = 0;
+  for (let i = 1; i < still.length; i += 4) {
+    if (Math.abs(still[i] - gust[i]) > 12) wind++;
+    if (Math.abs(bent[i] - gust[i]) > 12) actor++;
+  }
+  console.log("blade response pixels", wind, actor);
+  expect(wind).toBeGreaterThan(200);
+  expect(actor).toBeGreaterThan(200);
+});

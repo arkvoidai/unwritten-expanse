@@ -115,6 +115,8 @@ for (const phone of [true, false])
             c = g.rig.camera,
             scene = c.getScene();
           const pole = scene.getMeshByName("bark")!.clone("pole", null, true)!;
+          // A pooled log source stays disabled if no logs are loaded nearby.
+          pole.setEnabled(true);
           const ground = g.field.at(-2, -245);
           pole.scaling.set(1.2, 0.36, 1.2);
           pole.position.set(-2, ground, -245);
