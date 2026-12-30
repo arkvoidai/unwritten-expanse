@@ -7,7 +7,7 @@
     "build": "pnpm world:gen && tsc --noEmit && vite build",
     "test": "vitest run src tools",
     "test:e2e": "playwright test",
-    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs"
+    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.56.2",

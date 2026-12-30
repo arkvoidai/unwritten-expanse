@@ -137,6 +137,9 @@ export class CharacterController {
       dx += w.flowDir.x * drift;
       dz += w.flowDir.z * drift;
     }
+    // Only resist outward travel. Turning back always gives full control.
+    if (x * dx > 0) dx *= clamp((1980 - Math.abs(x)) / 55);
+    if (z * dz > 0) dz *= clamp((1980 - Math.abs(z)) / 55);
     if (len) this.heading = Math.atan2(dx, dz);
     this.facing +=
       angle(this.facing, this.heading) *
