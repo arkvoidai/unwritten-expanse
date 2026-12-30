@@ -1,3 +1,5 @@
+import { horizon } from "./world/Horizon";
+import { karst } from "./world/Karst";
 import { Water } from "../sim/water";
 import { bake } from "./world/water/Surface";
 import { reach } from "./world/water/Reach";
@@ -36,6 +38,7 @@ export class Game {
   field!: Heightfield;
   water!: Water;
   waters!: ReturnType<typeof reach>;
+  rocks!: Awaited<ReturnType<typeof karst>>;
   vegetation!: Awaited<ReturnType<typeof forest>>;
   updateTerrain!: (x: number, z: number) => void;
   debug!: ReturnType<typeof overlay>;
@@ -47,7 +50,8 @@ export class Game {
       { type: "module" },
     );
     const grid = new Promise<
-      Survey & Grove & { channel: Uint8Array; hydro: Uint8Array }
+      Survey &
+        Grove & { karst: Uint8Array; channel: Uint8Array; hydro: Uint8Array }
     >((resolve, reject) => {
       worker.onmessage = (e) => resolve(e.data);
       worker.onerror = reject;
@@ -95,6 +99,15 @@ export class Game {
       (x, z) => h.at(x, z),
     );
     bake(scene, survey.hydro, this.lighting.phone);
+    horizon(scene, h, this.atmosphere);
+    this.rocks = await karst(
+      scene,
+      h,
+      survey.karst,
+      survey,
+      shadow,
+      this.lighting.phone,
+    );
     const updateGround = (this.updateTerrain = await terrain(
       scene,
       h,
@@ -105,7 +118,7 @@ export class Game {
     const vegetation = (this.vegetation = await forest(
       scene,
       h,
-      { plants: survey.plants, offsets: survey.offsets },
+      this.rocks.grove,
       shadow,
       this.atmosphere,
       this.lighting.phone,

@@ -30,6 +30,7 @@ export async function forest(
     assets = await replacements(scene),
     foliage = await leaves(scene, state);
   const solids = new Trunks(data);
+  if (scene.metadata.rockSpace) solids.space = scene.metadata.rockSpace;
   const multiplier = phone ? 1 : 2;
   const radii = phone ? [11, 27, 67, 250] : [16, 39, 97, 600];
   const detailed: Batch[] = [],
@@ -172,6 +173,7 @@ export async function forest(
         k = p[i + 5];
       if (far && k >= 5) continue;
       const d = Math.floor(Math.sqrt((p[i] - x) ** 2 + (p[i + 2] - z) ** 2));
+      if (k === 4 && p[i + 9] > 0.15 && d > 312) continue;
       if (k >= 5) {
         if (d < (k === 11 ? 90 : 42)) {
           const b = ground[k - 5];

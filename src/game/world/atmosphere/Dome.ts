@@ -65,7 +65,7 @@ void main(){gl_FragColor=vec4(skyRadiance(normalize(ray)),1.);}`;
 export function dome(scene: Scene, state: AtmosphereState) {
   const sky = MeshBuilder.CreateSphere(
     "sky",
-    { diameter: 12500, segments: 24 },
+    { diameter: 105000, segments: 24 },
     scene,
   );
   sky.infiniteDistance = true;

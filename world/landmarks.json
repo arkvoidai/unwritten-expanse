@@ -1,50 +1,50 @@
 [
   {
     "name": "Inkstone",
-    "x": 152,
-    "z": 44,
-    "height": 249,
-    "radius": 50,
+    "x": 124,
+    "z": 42,
+    "height": 153,
+    "radius": 35,
     "lean": 0.34
   },
   {
     "name": "Splinter",
-    "x": 107,
-    "z": 101,
-    "height": 186,
-    "radius": 27,
+    "x": 81,
+    "z": 108,
+    "height": 119,
+    "radius": 21,
     "lean": -0.31
   },
   {
     "name": "EastWatch",
-    "x": 227,
-    "z": 118,
-    "height": 138,
-    "radius": 40,
+    "x": 208,
+    "z": 121,
+    "height": 106,
+    "radius": 39,
     "lean": 0.18
   },
   {
     "name": "CloudGate",
     "arch": true,
-    "x": -202,
-    "z": 69,
-    "height": 156,
-    "radius": 50,
+    "x": -164,
+    "z": 73,
+    "height": 148,
+    "radius": 46,
     "lean": -0.08
   },
   {
     "name": "RainColumn",
-    "x": -275,
-    "z": 116,
-    "height": 246,
-    "radius": 48,
+    "x": -245,
+    "z": 140,
+    "height": 171,
+    "radius": 45,
     "lean": -0.48
   },
   {
     "name": "ReedNeedle",
-    "x": -145,
-    "z": 224,
-    "height": 166,
+    "x": -154,
+    "z": 238,
+    "height": 129,
     "radius": 24,
     "lean": -0.42
   },

@@ -1,10 +1,28 @@
 import { mesh, density } from "./nets.mjs";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { proxies } from "./proxies.mjs";
 const started = performance.now();
 const marks = JSON.parse(readFileSync("world/landmarks.json"));
+// Sink the entire foundation below the lowest point of the footprint.
+const field = gunzipSync(readFileSync("public/world/height.bin")),
+  heights = new Uint16Array(2048 * 2048);
+for (let i = 0; i < heights.length; i++)
+  heights[i] =
+    (i % 2048 ? heights[i - 1] : 0) +
+    field[i] +
+    256 * field[i + heights.length];
+function foot(m) {
+  const at = (x, z) =>
+    heights[Math.round(x / 2) + 1024 + (Math.round(z / 2) + 1024) * 2048] / 64;
+  let bottom = at(m.x, m.z);
+  const w = m.radius * (m.arch ? 1.8 : 1.32);
+  for (let x = -w; x <= w; x += 2)
+    for (let z = -m.radius * 1.2; z <= m.radius * 1.2; z += 2)
+      bottom = Math.min(bottom, at(m.x + x, m.z + z));
+  return Math.min(4.9, ((at(m.x, m.z) - bottom + 10) * 4.55) / m.height);
+}
 const bytes = [],
   info = [];
 const atlas = new PNG({
@@ -25,11 +43,11 @@ function raster({ vertices: v, indices: f }, rock) {
       const p = [];
       for (let k = 0; k < v.length; k += 7) {
         const x = v[k],
-          y = v[k + 1] - 2,
+          y = v[k + 1],
           z = v[k + 2];
         p.push([
           48 + (x * c - z * s) * 21,
-          96 + (top ? -z : y) * 28,
+          96 + (top ? -z : y) * 17,
           top ? y : x * s + z * c,
           k,
         ]);
@@ -64,7 +82,8 @@ function raster({ vertices: v, indices: f }, rock) {
             const at = 4 * (ox + x + (oy + y) * atlas.width);
             for (let q = 3; q < 7; q++) {
               const val = v[a[3] + q] * r + v[b[3] + q] * t + v[d[3] + q] * h;
-              atlas.data[at + q - 3] = q === 6 ? val * 255 : 128 + 127 * val;
+              atlas.data[at + q - 3] =
+                q === 6 ? 222 + val * 33 : 128 + 127 * val;
             }
           }
       }
@@ -79,6 +98,12 @@ for (let i = 0; i < marks.length + 24; i++) {
   for (const n of small ? [12, 7, 5] : [56, 26, 11]) {
     const geometry = mesh(fn, n, small, mark.arch);
     const { vertices, indices } = geometry;
+    if (!small) {
+      const extra = Math.max(0, foot(mark) - 0.36);
+      for (let k = 1; k < vertices.length; k += 7)
+        vertices[k] -=
+          extra * Math.min(1, Math.max(0, (0.4 - vertices[k]) / 0.85));
+    }
     if (!lod.length) {
       item.boxes = proxies(vertices, indices, small);
       if (!small) raster(geometry, i);

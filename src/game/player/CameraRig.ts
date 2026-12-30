@@ -9,7 +9,7 @@ export class CameraRig {
   boom = new Boom();
   modes: Mode[] = [];
   yaw = 0;
-  pitch = 0.175;
+  pitch = 0.089;
   lastLook = 0;
   eye = NaN;
   shift = M.shoulder;
@@ -17,7 +17,7 @@ export class CameraRig {
   constructor(scene: Scene) {
     this.camera = new FreeCamera("orbit", Vector3.Zero(), scene);
     this.camera.minZ = 0.06;
-    this.camera.maxZ = 6800;
+    this.camera.maxZ = 57000;
     this.camera.fov = M.fov;
   }
   look(i: Intent) {
