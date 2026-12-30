@@ -164,7 +164,7 @@ export function tree(k: number, v: number, level: number) {
           );
       }
       if (!depth || k === 0) {
-        const w = bamboo ? 1.15 : k === 2 ? 2.85 : k === 0 ? 1.58 : 2.24;
+        const w = bamboo ? 1.15 : k === 2 ? 2.85 : k === 0 ? 1.32 : 2.13;
         for (let i = 0; i < (fine ? 4 : bamboo ? 5 : 2); i++)
           m.card(
             [b[0], b[1] - w * 0.32, b[2]],
@@ -172,16 +172,16 @@ export function tree(k: number, v: number, level: number) {
             w,
             w * (0.48 + 0.33 * r()),
             bamboo ? 3 : k === 2 ? 2 : 1,
-            0.69 + (0.36 * b[1]) / H + r() * 0.12,
-            bamboo ? 0.63 : 0.22,
+            0.8 + (0.41 * b[1]) / H + r() * 0.12,
+            bamboo ? 0.63 : 0.15 + 0.58 * r(),
           );
       }
     }
     const count = bamboo ? (fine ? 21 : 13) : fine ? 47 : 30;
     for (let i = 0; i < count; i++) {
       const t =
-        (k === 0 ? 0.17 : k === 1 ? 0.4 : 0.48) +
-        ((k === 0 ? 0.81 : k === 1 ? 0.58 : 0.5) * i) / count;
+        (k === 0 ? 0.216 : k === 1 ? 0.4 : 0.48) +
+        ((k === 0 ? 0.77 : k === 1 ? 0.58 : 0.5) * i) / count;
       const length =
         (0.75 + 0.4 * r()) *
         (bamboo
@@ -197,7 +197,7 @@ export function tree(k: number, v: number, level: number) {
         i * 2.399 + phase,
         length,
         bamboo ? 0 : fine ? 2 : 1,
-        k === 0 ? -0.29 : k === 2 ? 0.55 : 0.14,
+        k === 0 ? -0.14 : k === 2 ? 0.55 : 0.14,
       );
     }
   }

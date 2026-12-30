@@ -22,10 +22,21 @@ export class Space {
     return c;
   }
   removeCollider(c: Solid) {
-    for (const b of this.cells.values()) {
-      const i = b.indexOf(c);
-      if (i >= 0) b.splice(i, 1);
-    }
+    const w = c.kind === "box" ? c.halfX : c.radius,
+      d = c.kind === "box" ? c.halfZ : c.radius;
+    for (let x = Math.floor((c.x - w) / 4); x <= Math.floor((c.x + w) / 4); x++)
+      for (
+        let z = Math.floor((c.z - d) / 4);
+        z <= Math.floor((c.z + d) / 4);
+        z++
+      ) {
+        const key = x * 4096 + z,
+          b = this.cells.get(key);
+        if (!b) continue;
+        const i = b.indexOf(c);
+        if (i >= 0) b.splice(i, 1);
+        if (!b.length) this.cells.delete(key);
+      }
   }
   queryCapsule(x: number, y: number, z: number, r: number, h: number) {
     let best: Solid | undefined;

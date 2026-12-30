@@ -69,6 +69,7 @@ export function overlay(
     slider.value = String(clock.time);
     pause.textContent = clock.scale ? "Pause" : "Resume";
     const mins = Math.floor(clock.time * 60);
+    const v = scene.metadata.vegetation;
     out.textContent = [
       Math.floor(mins / 60) +
         ":" +
@@ -82,6 +83,8 @@ export function overlay(
       e.isWebGPU ? "WebGPU" : "WebGL 2",
       e.getFps().toFixed(1) + " fps · " + e.getDeltaTime().toFixed(1) + " ms",
       m.draws + " draws · " + m.triangles + " triangles",
+      v.instances + " plants · " + v.triangles + " tris",
+      v.cpu.toFixed(2) + " ms flora · peak " + v.peak.toFixed(2),
       m.scale.toFixed(2) + "× resolution",
       reason,
       scene.metadata.textureFallback ? "Vertex fallback" : "",
