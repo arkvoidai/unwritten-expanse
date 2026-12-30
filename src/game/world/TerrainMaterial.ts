@@ -80,6 +80,30 @@ export async function stoneAndGrass(
 ) {
   const m = new CustomMaterial("limestone", scene);
   m.specularColor = Color3.Black();
+  // Terrain-only low-angle occlusion. Pack elevations as two normalized bytes at 8 m.
+  const relief = new Uint8Array(512 * 512 * 4);
+  for (let z = 0; z < 512; z++)
+    for (let x = 0; x < 512; x++) {
+      const k = 4 * (x + z * 512),
+        v = Math.round(s.data[4 * x + z * 4 * 2048] * 64);
+      relief[k] = v >> 8;
+      relief[k + 1] = v & 255;
+      relief[k + 3] = 255;
+    }
+  const heights = RawTexture.CreateRGBATexture(
+    relief,
+    512,
+    512,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  );
+  m.AddUniform("rangeMap", "sampler2D", heights).AddUniform(
+    "ridgeSun",
+    "vec3",
+    scene.metadata.horizonSun,
+  );
   const [albedo, detail] = await atlas(scene);
   const map = (d: Uint8Array) =>
     RawTexture.CreateRGBATexture(
@@ -131,6 +155,17 @@ export async function stoneAndGrass(
  rock*=mix(vec3(1.04,1.01,.98),vec3(.66,.69,.73),wet);
  vec3 land=mix(mix(meadow,mix(tileAt(uv*.46,vec2(1.)),vec3(.525,.51,.47),farMix),talus),rock,bare);
  land*=.94+patchiness*.47-.14*wet;
+ float occlusion=0.;
+ if(ridgeSun.y>0.&&ridgeSun.y<.65){
+ float span=16.;
+ for(int tap=0;tap<10;tap++){
+ vec2 sampleXZ=(P.xz+ridgeSun.xz*span+2052.)/4096.;
+ float ridgeHeight=dot(textureLod(rangeMap,sampleXZ,0.).rg,vec2(1020.,3.984375));
+ occlusion=max(occlusion,smoothstep(.01,.13,(ridgeHeight-P.y-3.)/span-ridgeSun.y));
+ span*=1.65;
+ }
+ }
+ land*=1.-.39*occlusion*smoothstep(.0,.14,ridgeSun.y)*(1.-smoothstep(.42,.65,ridgeSun.y));
  baseColor.rgb=mix(land,vec3(.85,.87,.89),climate.b*.78);
  vec2 duv=mix(uv,vec2(P.x+P.z,P.y)*.32,step(.5,bare));
  vec2 quadrant=vec2(step(.5,max(dirt,talus)),step(.5,max(bare,talus)));

@@ -28,6 +28,7 @@ export async function character(scene: Scene, shadow: ShadowGenerator) {
     const scale = 1.75 / (max.y - min.y);
     model.scaling.scaleInPlace(scale);
     model.position.y = -min.y * scale;
+    for (const mesh of asset.meshes) mesh.receiveShadows = true;
     shadow.addShadowCaster(model, true);
     let playing = "";
     return (speed: number, air: boolean) => {
@@ -69,6 +70,7 @@ export async function character(scene: Scene, shadow: ShadowGenerator) {
     mesh.parent = parent;
     mesh.position.set(x, y, z);
     mesh.material = m;
+    mesh.receiveShadows = true;
     shadow.addShadowCaster(mesh);
     return mesh;
   }

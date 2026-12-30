@@ -1,6 +1,6 @@
-import {MeshBuilder,Scene,ShaderMaterial,Vector3} from '@babylonjs/core'
-import type {AtmosphereState} from './AtmosphereState'
-const fragmentSource=`precision highp float;
+import { MeshBuilder, Scene, ShaderMaterial, Vector3 } from "@babylonjs/core";
+import type { AtmosphereState } from "./AtmosphereState";
+const fragmentSource = `precision highp float;
 varying vec3 ray;
 uniform vec3 solar,lunar,transmission,horizon,weather,phaseLight;
 uniform float clockAngle;
@@ -31,11 +31,11 @@ void main(){
  vec3 blue=sqrt(1.-exp(-single*(1.9+phaseLight.y)*(.38+.62*transmission)));
  vec3 edge=horizon+vec3(.125,.067,.024)*pow(max(0.,dot(d.xz,solar.xz)*day),6.);
  vec3 sky=mix(edge,mix(vec3(.017,.033,.078),blue,day),1.-exp(-h*5.));
- sky+=vec3(.15,.042,.07)*phaseLight.z*exp(-121.*(h-.07)*(h-.07));
- sky=mix(sky,horizon*.87,cloud*.82);
+ sky+=vec3(.15,.042,.07)*smoothstep(0.,.06,h)*phaseLight.z*exp(-121.*(h-.07)*(h-.07));
+ sky=mix(sky,horizon*.87,cloud*.82*smoothstep(0.,.12,h));
  float radius=length(d-solar);
  float disc=1.-smoothstep(.017,.020,radius);
- sky+=(1.-cloud)*smoothstep(-.04,.02,solar.y)*(vec3(1.,.94,.8)*disc+transmission*(.39*exp(-radius*15.)+.20*exp(-radius*4.)));
+ sky*=1.-.13*smoothstep(.0,.15,h)*exp(-radius*3.);sky+=(1.-cloud)*smoothstep(-.04,.02,solar.y)*(vec3(1.,.94,.8)*disc+transmission*(.091*exp(-radius*32.)+.042*exp(-radius*6.)));
  if(night>.001&&h>0.){
  vec3 q=d;
  q.xz=mat2(cos(clockAngle),-sin(clockAngle),sin(clockAngle),cos(clockAngle))*q.xz;
@@ -59,18 +59,54 @@ void main(){
  }
  sky+=(hash(gl_FragCoord.xy)-.5)/255.;
  gl_FragColor=vec4(sky,1.);
-}`
-export function dome(scene:Scene,state:AtmosphereState){
- const sky=MeshBuilder.CreateSphere('sky',{diameter:12500,segments:24},scene)
- sky.infiniteDistance=true;sky.isPickable=false
- const material=new ShaderMaterial('scattering',scene,{vertexSource:`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 ray;
- void main(){ray=position;gl_Position=worldViewProjection*vec4(position,1.);}`,fragmentSource},{attributes:['position'],uniforms:['worldViewProjection','solar','lunar','transmission','horizon','weather','phaseLight','clockAngle']})
- material.backFaceCulling=false;material.disableDepthWrite=true;sky.material=material
- const sun=new Vector3(),moon=new Vector3(),light=new Vector3(),edge=new Vector3(),weather=new Vector3(),phase=new Vector3()
- state.subscribe(s=>{
- material.setVector3('solar',sun.set(s.sx,s.sy,s.sz)).setVector3('lunar',moon.set(s.mx,s.my,s.mz))
- .setVector3('transmission',light.set(s.sr,s.sg,s.sb)).setVector3('horizon',edge.set(s.hr,s.hg,s.hb))
- .setVector3('weather',weather.set(s.haze,s.cloud,s.phase)).setVector3('phaseLight',phase.set(s.light,s.daylight,s.twilight))
- .setFloat('clockAngle',state.time*Math.PI/12)
- })
+}`;
+export function dome(scene: Scene, state: AtmosphereState) {
+  const sky = MeshBuilder.CreateSphere(
+    "sky",
+    { diameter: 12500, segments: 24 },
+    scene,
+  );
+  sky.infiniteDistance = true;
+  sky.isPickable = false;
+  const material = new ShaderMaterial(
+    "scattering",
+    scene,
+    {
+      vertexSource: `precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 ray;
+ void main(){ray=position;gl_Position=worldViewProjection*vec4(position,1.);}`,
+      fragmentSource,
+    },
+    {
+      attributes: ["position"],
+      uniforms: [
+        "worldViewProjection",
+        "solar",
+        "lunar",
+        "transmission",
+        "horizon",
+        "weather",
+        "phaseLight",
+        "clockAngle",
+      ],
+    },
+  );
+  material.backFaceCulling = false;
+  material.disableDepthWrite = true;
+  sky.material = material;
+  const sun = new Vector3(),
+    moon = new Vector3(),
+    light = new Vector3(),
+    edge = new Vector3(),
+    weather = new Vector3(),
+    phase = new Vector3();
+  state.subscribe((s) => {
+    material
+      .setVector3("solar", sun.set(s.sx, s.sy, s.sz))
+      .setVector3("lunar", moon.set(s.mx, s.my, s.mz))
+      .setVector3("transmission", light.set(s.sr, s.sg, s.sb))
+      .setVector3("horizon", edge.set(s.hr, s.hg, s.hb))
+      .setVector3("weather", weather.set(s.haze, s.cloud, s.phase))
+      .setVector3("phaseLight", phase.set(s.light, s.daylight, s.twilight))
+      .setFloat("clockAngle", (state.time * Math.PI) / 12);
+  });
 }

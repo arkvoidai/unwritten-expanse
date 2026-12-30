@@ -61,3 +61,16 @@ aside button {
   padding: 6px;
   margin: 6px 4px 0 0;
 }
+aside {
+  max-height: calc(100dvh - 46px);
+  overflow: auto;
+}
+aside input {
+  width: 180px;
+  vertical-align: middle;
+  height: 32px;
+  accent-color: #aaa;
+}
+aside button {
+  min-height: 37px;
+}
