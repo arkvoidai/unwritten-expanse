@@ -42,16 +42,26 @@ test("play the Reach", async ({ page }) => {
     const png = PNG.sync.read(
       await page.screenshot({ path: "test-results/view" + i + ".png" }),
     );
+    const colors = new Set<number>();
     let sum = 0,
       sq = 0,
       n = 0;
     for (let k = 0; k < png.data.length; k += 16) {
-      const b = png.data[k];
+      const b =
+        0.21 * png.data[k] + 0.72 * png.data[k + 1] + 0.07 * png.data[k + 2];
+      colors.add(png.data.readUInt32BE(k));
       sum += b;
       sq += b * b;
       n++;
     }
-    expect(sq / n - (sum / n) ** 2).toBeGreaterThan(130);
+    // Compare relative luminance contrast so shaded trees and sunlit ridges
+    // can share the test. Absolute bounds exclude black frames and dithering.
+    const mean = sum / n,
+      deviation = Math.sqrt(sq / n - mean * mean);
+    expect(mean).toBeGreaterThan(12);
+    expect(deviation).toBeGreaterThan(6);
+    expect(deviation / mean).toBeGreaterThan(0.16);
+    expect(colors.size).toBeGreaterThan(1000);
     console.log(
       "position",
       i,
