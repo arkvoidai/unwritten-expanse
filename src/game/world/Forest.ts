@@ -158,7 +158,10 @@ export async function forest(
     const dx = ((t % 32) - 16) * 128 + 64 - x,
       dz = ((t >> 5) - 16) * 128 + 64 - z;
     const distance = Math.sqrt(dx * dx + dz * dz);
-    if (!far) solids.sync(t, distance < 245);
+    if (!far && !solids.sync(t, distance < 245)) {
+      index--;
+      return;
+    }
     if (
       distance > (far ? 1690 : radii[3] + 108) ||
       (far && distance < radii[3] * 0.86 - 138)
@@ -312,7 +315,7 @@ export async function forest(
       else if ((X - fx) ** 2 + (Z - fz) ** 2 > 1024) begin(2, X, Z);
       else if ((X - gx) ** 2 + (Z - gz) ** 2 > 2.25) begin(3, X, Z);
     }
-    while (stage && performance.now() - start < 0.72) slice();
+    while (stage && performance.now() - start < 0.52) slice();
     stats.busy =
       !!stage ||
       (X - nx) ** 2 + (Z - nz) ** 2 > 16 ||

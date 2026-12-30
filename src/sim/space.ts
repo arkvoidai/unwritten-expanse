@@ -5,6 +5,7 @@ export type Solid = { x: number; z: number; bottom: number; top: number } & (
 // Horizontal hash. Queries return existing handles or segment fractions.
 export class Space {
   cells = new Map<number, Solid[]>();
+  private empty: Solid[][] = [];
   addCollider(c: Solid) {
     const w = c.kind === "box" ? c.halfX : c.radius,
       d = c.kind === "box" ? c.halfZ : c.radius;
@@ -15,7 +16,7 @@ export class Space {
         j++
       ) {
         const k = i * 4096 + j,
-          b = this.cells.get(k) ?? [];
+          b = this.cells.get(k) ?? this.empty.pop() ?? [];
         b.push(c);
         this.cells.set(k, b);
       }
@@ -34,8 +35,14 @@ export class Space {
           b = this.cells.get(key);
         if (!b) continue;
         const i = b.indexOf(c);
-        if (i >= 0) b.splice(i, 1);
-        if (!b.length) this.cells.delete(key);
+        if (i >= 0) {
+          for (let j = i + 1; j < b.length; j++) b[j - 1] = b[j];
+          b.pop();
+        }
+        if (!b.length) {
+          this.cells.delete(key);
+          this.empty.push(b);
+        }
       }
   }
   queryCapsule(x: number, y: number, z: number, r: number, h: number) {

@@ -22,3 +22,21 @@ test("tile registration, seam overlap and unload preserve other colliders", () =
   t.sync(1, false);
   expect(t.space.cells.size).toBe(0);
 });
+test("a dense tile takes bounded steps to load and unload", () => {
+  const plants = new Float32Array(1000);
+  for (let i = 0; i < 100; i++) {
+    plants[i * 10] = i;
+    plants[i * 10 + 3] = 1;
+  }
+  const t = new Trunks({ plants, offsets: new Uint32Array([0, 100]) });
+  for (let i = 0; i < 2; i++) {
+    expect(t.sync(0, true)).toBe(false);
+    expect(t.active[0].length).toBe(48);
+    while (!t.sync(0, true)) {}
+    expect(t.active[0]).toHaveLength(100);
+    expect(t.sync(0, false)).toBe(false);
+    expect(t.active[0]).toHaveLength(76);
+    while (!t.sync(0, false)) {}
+    expect(t.space.cells.size).toBe(0);
+  }
+});
