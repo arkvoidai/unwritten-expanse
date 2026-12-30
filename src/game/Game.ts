@@ -2,7 +2,7 @@ import { M } from "./config/movement";
 import { contact } from "./player/Contact";
 import { grass } from "./world/Grass";
 import { Engine, WebGPUEngine, Scene, Vector3 } from "@babylonjs/core";
-import { Heightfield,Survey } from "../sim/height";
+import { Heightfield, Survey } from "../sim/height";
 import { angle, CharacterController } from "../sim/motion";
 import { CameraRig } from "./player/CameraRig";
 import { character } from "./player/CharacterModel";
@@ -17,7 +17,8 @@ export interface PoseOffsets {
   squash: number;
 }
 export class Game {
-  ready = false; loadMs=0;
+  ready = false;
+  loadMs = 0;
   rig!: CameraRig;
   player!: CharacterController;
   field!: Heightfield;
@@ -29,10 +30,13 @@ export class Game {
       new URL("./world/grid.worker.ts", import.meta.url),
       { type: "module" },
     );
-    const grid=new Promise<Survey>((resolve,reject)=>{worker.onmessage=e=>resolve(e.data);worker.onerror=reject})
- worker.postMessage(new URL('./world/',document.baseURI).href)
- progress(16)
-     let canvas = document.querySelector("canvas")!,
+    const grid = new Promise<Survey>((resolve, reject) => {
+      worker.onmessage = (e) => resolve(e.data);
+      worker.onerror = reject;
+    });
+    worker.postMessage(new URL("./world/", document.baseURI).href);
+    progress(16);
+    let canvas = document.querySelector("canvas")!,
       engine: Engine | WebGPUEngine,
       reason = "";
     try {
@@ -64,9 +68,10 @@ export class Game {
     scene.metadata = {};
     const rig = (this.rig = new CameraRig(scene)),
       { sun, shadow } = dawn(scene);
-    const survey=await grid; const h=this.field=new Heightfield(survey.data,survey.maps);
+    const survey = await grid;
+    const h = (this.field = new Heightfield(survey.data, survey.maps));
     worker.terminate();
-    const updateGround=await terrain(scene,h,survey,progress);
+    const updateGround = await terrain(scene, h, survey, progress);
     progress(73);
     const trunks = forest(scene, h, shadow);
     grass(scene, h);
@@ -107,7 +112,8 @@ export class Game {
       }
       const model = animate(p.speed, p.air, dt);
       Vector3.LerpToRef(last, next, elapsed * 60, model.position);
-      updateGround(model.position.x,model.position.z);shade(model.position);
+      updateGround(model.position.x, model.position.z);
+      shade(model.position);
       pose.look = angle(p.facing, p.heading) * 0.32;
       pose.lean = (M.lean * p.speed) / M.sprint;
       pose.squash = M.squash * Math.min(1, p.recovery / 0.13);
@@ -121,7 +127,8 @@ export class Game {
         .subtractInPlace(sun.direction.scale(200));
       scene.render();
       if (!this.ready && scene.isReady()) {
-        this.loadMs=performance.now();this.ready = true;
+        this.loadMs = performance.now();
+        this.ready = true;
         progress(100);
         const load = document.getElementById("load")!;
         load.style.opacity = "0";

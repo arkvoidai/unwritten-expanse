@@ -102,10 +102,10 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
   );
   rock.material = material("#938e82");
   rock.receiveShadows = true;
-  const batches: number[][] = [[], [], [], [], []];
+  const groups = new Map<number, number[][]>();
   for (let i = 0; i < 52000; i++) {
-    const x = (r()-.5)*(i<19400?1024:4096),
-      z = (r()-.5)*(i<19400?1024:4096),
+    const x = (r() - 0.5) * (i < 19400 ? 1024 : 4096),
+      z = (r() - 0.5) * (i < 19400 ? 1024 : 4096),
       y = h.at(x, z),
       d = Math.hypot(x, z - spawn);
     if (d < 10 || (Math.abs(x) < 13 && z > spawn && z < spawn + 55)) continue;
@@ -114,7 +114,8 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
     if (
       !stone &&
       (h.normal(x, z)[1] < 0.68 ||
-        h.forest(x,z)<.27 || h.moisture(x,z)<.09 ||
+        h.forest(x, z) < 0.27 ||
+        h.moisture(x, z) < 0.09 ||
         noise(x / 61, z / 53) < -0.54 ||
         (d < 30 && x > 0))
     )
@@ -125,6 +126,13 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
       Quaternion.RotationYawPitchRoll(r() * 6, stone ? r() : 0, 0),
       new Vector3(x, y - 0.16, z),
     ).asArray();
+    const region =
+      Math.floor((x + 2048) / 512) * 8 + Math.floor((z + 2048) / 512);
+    let batches = groups.get(region);
+    if (!batches) {
+      batches = [[], [], [], [], []];
+      groups.set(region, batches);
+    }
     if (stone) {
       batches[4].push(...mat);
       trunks.addCollider({
@@ -148,10 +156,17 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
       });
     }
   }
-  [...trees, trunk, rock].forEach((mesh, i) => {
-    mesh.thinInstanceSetBuffer("matrix", new Float32Array(batches[i]), 16);
-    shadow.addShadowCaster(mesh);
-  });
+  const sources = [...trees, trunk, rock];
+  // Share geometry and materials, but cull distant stands independently.
+  for (const [key, batches] of groups) {
+    batches.forEach((data, i) => {
+      if (!data.length) return;
+      const mesh = sources[i].clone("stand" + key, null, true);
+      mesh.thinInstanceSetBuffer("matrix", new Float32Array(data), 16);
+      shadow.addShadowCaster(mesh);
+    });
+  }
+  for (const mesh of sources) mesh.setEnabled(false);
   // Tilt only the card tops in local space.
   trees.forEach((mesh, i) => {
     const p = mesh.getVerticesData("position")!;

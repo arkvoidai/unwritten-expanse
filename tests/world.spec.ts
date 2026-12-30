@@ -89,8 +89,8 @@ test("play the Reach", async ({ page }) => {
       touchPoints: y ? [{ x: 140, y, id: 1 }] : [],
     });
   const start = await page.evaluate(() => window.game.player.z);
-  await touch("touchStart", 420);
-  await touch("touchMove", 345);
+  await touch("touchStart", 355);
+  await touch("touchMove", 280);
   await page.waitForFunction((z) => window.game.player.z > z + 3, start);
   await touch("touchEnd");
   await snap(3);

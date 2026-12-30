@@ -1,1 +1,11 @@
-{"seed":932,"valleyX":0,"valleyBend":230,"ridgeX":1150,"ridgeTilt":0.22,"lakeX":-170,"lakeZ":920,"lakeRadius":260,"droplets":740000}
+{
+  "seed": 932,
+  "valleyX": 0,
+  "valleyBend": 230,
+  "ridgeX": 1150,
+  "ridgeTilt": 0.22,
+  "lakeX": -170,
+  "lakeZ": 920,
+  "lakeRadius": 260,
+  "droplets": 740000
+}

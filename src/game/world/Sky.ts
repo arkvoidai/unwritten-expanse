@@ -15,7 +15,7 @@ import { noise, clamp } from "../../sim/height";
 export function dawn(scene: Scene) {
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogColor = new Color3(0.765, 0.816, 0.88);
-  scene.fogDensity = 0.00096;
+  scene.fogDensity = 0.00112;
   const ambient = new HemisphericLight("sky", Vector3.Up(), scene);
   ambient.diffuse = new Color3(0.81, 0.88, 1);
   ambient.intensity = 0.82;
