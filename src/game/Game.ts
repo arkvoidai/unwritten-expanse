@@ -1,7 +1,7 @@
+import { Grove } from "../sim/ecology";
 import { AtmosphereState } from "./world/atmosphere/AtmosphereState";
 import { M } from "./config/movement";
 import { contact } from "./player/Contact";
-import { grass } from "./world/Grass";
 import { Engine, WebGPUEngine, Scene, Vector3 } from "@babylonjs/core";
 import { Heightfield, Survey } from "../sim/height";
 import { angle, CharacterController } from "../sim/motion";
@@ -31,6 +31,8 @@ export class Game {
   rig!: CameraRig;
   player!: CharacterController;
   field!: Heightfield;
+  vegetation!: Awaited<ReturnType<typeof forest>>;
+  updateTerrain!: (x: number, z: number) => void;
   debug!: ReturnType<typeof overlay>;
   async start() {
     const progress = (n: number) =>
@@ -39,7 +41,7 @@ export class Game {
       new URL("./world/grid.worker.ts", import.meta.url),
       { type: "module" },
     );
-    const grid = new Promise<Survey>((resolve, reject) => {
+    const grid = new Promise<Survey & Grove>((resolve, reject) => {
       worker.onmessage = (e) => resolve(e.data);
       worker.onerror = reject;
     });
@@ -81,15 +83,26 @@ export class Game {
     const survey = await grid;
     const h = (this.field = new Heightfield(survey.data, survey.maps));
     worker.terminate();
-    const updateGround = await terrain(scene, h, survey, progress);
+    const updateGround = (this.updateTerrain = await terrain(
+      scene,
+      h,
+      survey,
+      progress,
+    ));
     progress(73);
-    const trunks = forest(scene, h, shadow);
-    grass(scene, h);
+    const vegetation = (this.vegetation = await forest(
+      scene,
+      h,
+      { plants: survey.plants, offsets: survey.offsets },
+      shadow,
+      this.atmosphere,
+      this.lighting.phone,
+    ));
     const shade = contact(scene, (x, z) => h.at(x, z));
     const animate = await character(scene, shadow);
     const p = (this.player = new CharacterController(
       (x, z) => h.at(x, z),
-      trunks,
+      vegetation.space,
     ));
     this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow);
     const input = new Input(canvas, this.debug.toggle);
@@ -123,6 +136,7 @@ export class Game {
       const model = animate(p.speed, p.air, dt);
       Vector3.LerpToRef(last, next, elapsed * 60, model.position);
       updateGround(model.position.x, model.position.z);
+      vegetation.update(model.position, dt);
       shade(model.position);
       pose.look = angle(p.facing, p.heading) * 0.32;
       pose.lean = (M.lean * p.speed) / M.sprint;

@@ -5,6 +5,10 @@ export default {
   base: "./",
   build: { target: "es2022" },
   define: {
-    __ASSETS__: JSON.stringify([...files("terrain"), ...files("characters")]),
+    __ASSETS__: JSON.stringify([
+      ...files("terrain"),
+      ...files("characters"),
+      ...files("vegetation"),
+    ]),
   },
 };
