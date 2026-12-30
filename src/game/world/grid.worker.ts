@@ -9,12 +9,13 @@ async function read(base: string, name: string) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 self.onmessage = async ({ data: base }) => {
-  const [{ n }, height, masks, channel, hydro] = await Promise.all([
+  const [{ n }, height, masks, channel, hydro, karst] = await Promise.all([
     fetch(base + "manifest.json").then((r) => r.json()),
     read(base, "height"),
     read(base, "masks"),
     read(base, "channel"),
     read(base, "water"),
+    read(base, "karst"),
   ]);
   const field = decode(height, masks, n);
   const h = new Heightfield(field.data, field.maps);
@@ -22,7 +23,13 @@ self.onmessage = async ({ data: base }) => {
     JSON.parse(new TextDecoder().decode(channel)),
     (x, z) => h.at(x, z),
   );
-  const survey = { channel, hydro, ...field, ...populate(h, 7543, 620, water) };
+  const survey = {
+    karst,
+    channel,
+    hydro,
+    ...field,
+    ...populate(h, 7543, 620, water),
+  };
   self.postMessage(survey, {
     transfer: Object.values(survey).map((v) => v.buffer),
   });

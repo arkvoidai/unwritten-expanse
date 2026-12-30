@@ -1,4 +1,6 @@
 {
+  "rimStart": 1720,
+  "rimLift": 320,
   "seed": 932,
   "valleyX": 0,
   "valleyBend": 230,

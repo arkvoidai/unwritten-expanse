@@ -32,6 +32,13 @@ export function relief(x, z, p) {
         shoulder * (140 + 155 * ridge) +
         spine * (155 + 122 * ridge));
   const blend = smooth(clamp((Math.max(Math.abs(x), Math.abs(z)) - 410) / 290));
+  const edge = Math.max(Math.abs(x), Math.abs(z));
+  if (edge > p.rimStart - 65) {
+    const run = edge - p.rimStart + 54 * noise(x / 142, z / 143);
+    const lift =
+      smooth(clamp(run / 150)) * (p.rimLift + 95 * noise(z / 92, x / 127));
+    return outer + lift * (1 - 0.6 * smooth(clamp((run - 175) / 166)));
+  }
   return blend < 1 ? height(x, z) * (1 - blend) + blend * outer : outer;
 }
 export function erode(h, n, p) {

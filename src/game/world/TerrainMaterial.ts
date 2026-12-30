@@ -91,7 +91,7 @@ export async function stoneAndGrass(
       relief[k + 2] = Math.round(
         s.maps[6 * 2048 * 2048 + 4 * x + z * 4 * 2048],
       );
-      relief[k + 3] = 255;
+      relief[k + 3] = scene.metadata.contactRock[k / 4];
     }
   const heights = RawTexture.CreateRGBATexture(
     relief,
@@ -174,7 +174,9 @@ export async function stoneAndGrass(
  span*=1.65;
  }
  }
- float canopy=texture2D(rangeMap,(P.xz+2052.)/4096.).b;
+ vec4 reliefTex=texture2D(rangeMap,(P.xz+2052.)/4096.);
+ float canopy=reliefTex.b;
+ land=mix(land,rock*.87,smoothstep(.08,.98,reliefTex.a+patchiness*.33));
  land*=mix(vec3(1.),vec3(.79,.84,.91),smoothstep(.52,.94,canopy));
  land*=1.-.39*occlusion*smoothstep(.0,.14,ridgeSun.y)*(1.-smoothstep(.42,.65,ridgeSun.y));
  if(max(abs(P.x),abs(P.z))<254.){

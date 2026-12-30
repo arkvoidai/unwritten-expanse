@@ -1,0 +1,100 @@
+[
+  {
+    "name": "Inkstone",
+    "x": 124,
+    "z": 42,
+    "height": 153,
+    "radius": 35,
+    "lean": 0.34
+  },
+  {
+    "name": "Splinter",
+    "x": 81,
+    "z": 108,
+    "height": 119,
+    "radius": 21,
+    "lean": -0.31
+  },
+  {
+    "name": "EastWatch",
+    "x": 208,
+    "z": 121,
+    "height": 106,
+    "radius": 39,
+    "lean": 0.18
+  },
+  {
+    "name": "CloudGate",
+    "arch": true,
+    "x": -164,
+    "z": 73,
+    "height": 148,
+    "radius": 46,
+    "lean": -0.08
+  },
+  {
+    "name": "RainColumn",
+    "x": -245,
+    "z": 140,
+    "height": 171,
+    "radius": 45,
+    "lean": -0.48
+  },
+  {
+    "name": "ReedNeedle",
+    "x": -154,
+    "z": 238,
+    "height": 129,
+    "radius": 24,
+    "lean": -0.42
+  },
+  {
+    "name": "NamelessCity",
+    "x": -522,
+    "z": 734,
+    "height": 298,
+    "radius": 101,
+    "lean": 0.18
+  },
+  {
+    "name": "NorthPass",
+    "arch": true,
+    "x": 216,
+    "z": 625,
+    "height": 144,
+    "radius": 59,
+    "lean": 0.12
+  },
+  {
+    "name": "WhiteCrane",
+    "x": 35,
+    "z": 477,
+    "height": 225,
+    "radius": 43,
+    "lean": 0.52
+  },
+  {
+    "name": "PineRest",
+    "x": -382,
+    "z": -416,
+    "height": 173,
+    "radius": 58,
+    "lean": -0.1
+  },
+  {
+    "name": "TheFold",
+    "x": 315,
+    "z": -584,
+    "height": 208,
+    "radius": 74,
+    "lean": -0.3
+  },
+  {
+    "name": "SouthPillar",
+    "x": -95,
+    "z": -725,
+    "height": 289,
+    "radius": 48,
+    "lean": 0.35
+  }
+]

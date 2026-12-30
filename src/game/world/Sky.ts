@@ -2,12 +2,12 @@ import {
   Scene,
   MeshBuilder,
   Vector3,
-  Color3,
+  ShaderMaterial,
+  Vector2,
   HemisphericLight,
   DirectionalLight,
   ShadowGenerator,
   CascadedShadowGenerator,
-  StandardMaterial,
   RawTexture,
   Texture,
 } from "@babylonjs/core";
@@ -52,7 +52,7 @@ export function dawn(scene: Scene, state: AtmosphereState) {
   shadow.bias = 0.00016;
   shadow.normalBias = 0.025;
   dome(scene, state);
-  const mist: StandardMaterial[] = [];
+
   const horizonSun = (scene.metadata.horizonSun = new Vector3());
   state.subscribe((s) => {
     const night = s.sy < -0.05;
@@ -76,57 +76,104 @@ export function dawn(scene: Scene, state: AtmosphereState) {
     sun.intensity =
       s.exposure *
       (night ? 0.31 * s.moonlight * smooth(-0.05, -0.12, s.sy) : s.flux);
-    for (let i = 0; i < mist.length; i++) {
-      const m = mist[i];
-      m.alpha = (0.21 - i * 0.011) * s.mist;
-      m.emissiveColor.set(s.fr * 1.1, s.fg * 1.08, s.fb * 1.03);
-    }
   });
-  const rgba = new Uint8Array(256 * 256 * 4);
-  for (let i = 0; i < 65536; i++) {
-    const x = i % 256,
-      z = i >> 8;
-    rgba.set(
-      [
-        255,
-        255,
-        255,
-        clamp(
-          0.5 +
-            0.33 * noise(x / 23, z / 13) +
-            0.18 * noise(x / 9, z / 6) +
-            0.075 * noise(x / 3, z / 2),
-        ) * 255,
-      ],
-      4 * i,
-    );
-  }
-  const clouds = RawTexture.CreateRGBATexture(
-    rgba,
-    256,
-    256,
-    scene,
-    true,
-    false,
-    Texture.TRILINEAR_SAMPLINGMODE,
-  );
-  clouds.hasAlpha = true;
-  for (let i = 0; i < 15; i++) {
-    const sheet = MeshBuilder.CreateGround(
-      "vapour",
-      { width: 4100, height: 4100 },
+  if (!phone && scene.getEngine().getCaps().textureFloatRender) {
+    const rgba = new Uint8Array(256 * 256 * 4);
+    for (let i = 0; i < 65536; i++) {
+      const x = i % 256,
+        z = i >> 8;
+      rgba.set(
+        [
+          255,
+          255,
+          255,
+          clamp(
+            0.5 +
+              0.33 * noise(x / 23, z / 13) +
+              0.18 * noise(x / 9, z / 6) +
+              0.075 * noise(x / 3, z / 2),
+          ) * 255,
+        ],
+        4 * i,
+      );
+    }
+    const clouds = RawTexture.CreateRGBATexture(
+      rgba,
+      256,
+      256,
       scene,
+      true,
+      false,
+      Texture.TRILINEAR_SAMPLINGMODE,
     );
-    sheet.position.y = 53 + i * 2.3;
-    sheet.position.x = i * 6;
-    const fog = new StandardMaterial("mist", scene);
-    fog.disableLighting = true;
-    fog.emissiveColor = new Color3(0.97, 0.963, 0.943);
-    fog.opacityTexture = clouds;
-    fog.alpha = 0.22 - i * 0.012;
-    fog.backFaceCulling = false;
-    mist.push(fog);
-    sheet.material = fog;
+    const depth = scene
+      .enableDepthRenderer(
+        scene.activeCamera,
+        true,
+        true,
+        Texture.NEAREST_SAMPLINGMODE,
+        true,
+      )
+      .getDepthMap();
+    const m = new ShaderMaterial(
+      "Sunrise mist",
+      scene,
+      {
+        vertexSource: `precision highp float;
+ attribute vec3 position;uniform mat4 worldViewProjection,world;
+ varying vec3 atPoint;
+ void main(){atPoint=(world*vec4(position,1.)).xyz;gl_Position=worldViewProjection*vec4(position,1.);}`,
+        fragmentSource: `precision highp float;
+ varying vec3 atPoint;uniform vec2 extent,drift;uniform vec3 hue;
+ uniform sampler2D veil,opaque;
+ void main(){
+ vec2 uv=gl_FragCoord.xy/extent;
+ #ifdef WEBGPU
+ uv.y=1.-uv.y;
+ #endif
+ float behind=texture2D(opaque,uv).r;
+ float dist=1./gl_FragCoord.w;
+ float softness=smoothstep(0.,36.,behind-dist)*smoothstep(7.,105.,dist);
+ vec2 pos=atPoint.xz*.00094+atPoint.y*.005;
+ float clouds=texture2D(veil,pos+drift.x*vec2(.002,.0006)).a;
+ float edge=1.-smoothstep(820.,1780.,length(atPoint.xz));
+ gl_FragColor=vec4(hue,.32*drift.y*clouds*softness*edge);
+ }`,
+      },
+      {
+        attributes: ["position"],
+        uniforms: ["worldViewProjection", "world", "extent", "drift", "hue"],
+        samplers: ["veil", "opaque"],
+        needAlphaBlending: true,
+      },
+    );
+    m.setTexture("veil", clouds).setTexture("opaque", depth);
+    m.backFaceCulling = false;
+    m.disableDepthWrite = true;
+    clouds.wrapU = clouds.wrapV = Texture.WRAP_ADDRESSMODE;
+    const extent = new Vector2(),
+      drift = new Vector2();
+    scene.onBeforeRenderObservable.add(() => {
+      const engine = scene.getEngine();
+      drift.x += Math.min(0.1, engine.getDeltaTime() * 0.001);
+      drift.y = scene.fogDensity > 0.02 ? 0 : state.current.mist;
+      m.setVector2(
+        "extent",
+        extent.set(engine.getRenderWidth(), engine.getRenderHeight()),
+      )
+        .setVector2("drift", drift)
+        .setColor3("hue", scene.fogColor);
+    });
+    for (let i = 0; i < 6; i++) {
+      const layer = MeshBuilder.CreateGround(
+        "vapour",
+        { width: 3600, height: 3600 },
+        scene,
+      );
+      layer.material = m;
+      layer.position.y = 55 + i * 6;
+      layer.isPickable = false;
+    }
   }
   state.setTimeOfDay(state.time);
   return { sun, shadow, phone };

@@ -7,6 +7,7 @@ export default {
   define: {
     __ASSETS__: JSON.stringify([
       ...files("terrain"),
+      ...files("rocks"),
       ...files("characters"),
       ...files("vegetation"),
     ]),
