@@ -24,11 +24,11 @@ function sample(hour: number, day: number, weather: Weather) {
     haze = weather.turbidity;
   const flux =
     smooth(-0.02, 0.105, y) *
-    (1.35 - 0.25 * daylight) *
+    (1.35 - 0.45 * daylight + 0.2 * smooth(0.62, 0.87, y)) *
     (1 - 0.85 * cloud) *
     weather.cloudShadow;
   const bounce =
-    0.22 + 0.32 * light + 0.13 * daylight + 0.29 * smooth(0.58, 0.87, y);
+    0.22 + 0.32 * light + 0.045 * daylight + 0.375 * smooth(0.62, 0.87, y);
   const exposure = 1.16 - 0.18 * clamp(0.4 * bounce + 0.6 * flux * direct.g);
   const r = 0.067 + 0.667 * light + 0.085 * daylight + 0.24 * twilight;
   const g = 0.095 + 0.689 * light + 0.085 * daylight + 0.095 * twilight;
