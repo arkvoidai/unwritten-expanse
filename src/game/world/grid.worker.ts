@@ -1,3 +1,5 @@
+import { populate } from "../../sim/ecology";
+import { Heightfield } from "../../sim/height";
 import { decode } from "../../sim/height";
 async function read(base: string, name: string) {
   const res = await fetch(base + name + ".bin");
@@ -11,7 +13,11 @@ self.onmessage = async ({ data: base }) => {
     read(base, "height"),
     read(base, "masks"),
   ]);
-  const survey = decode(height, masks, n);
+  const field = decode(height, masks, n);
+  const survey = {
+    ...field,
+    ...populate(new Heightfield(field.data, field.maps)),
+  };
   self.postMessage(survey, {
     transfer: Object.values(survey).map((v) => v.buffer),
   });
