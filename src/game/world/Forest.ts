@@ -102,7 +102,7 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
   );
   rock.material = material("#938e82");
   rock.receiveShadows = true;
-  const groups = new Map<number, number[][]>();
+  const batches: number[][] = [[], [], [], [], []];
   for (let i = 0; i < 52000; i++) {
     const x = (r() - 0.5) * (i < 19400 ? 1024 : 4096),
       z = (r() - 0.5) * (i < 19400 ? 1024 : 4096),
@@ -126,13 +126,6 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
       Quaternion.RotationYawPitchRoll(r() * 6, stone ? r() : 0, 0),
       new Vector3(x, y - 0.16, z),
     ).asArray();
-    const region =
-      Math.floor((x + 2048) / 512) * 8 + Math.floor((z + 2048) / 512);
-    let batches = groups.get(region);
-    if (!batches) {
-      batches = [[], [], [], [], []];
-      groups.set(region, batches);
-    }
     if (stone) {
       batches[4].push(...mat);
       trunks.addCollider({
@@ -157,16 +150,38 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
     }
   }
   const sources = [...trees, trunk, rock];
-  // Share geometry and materials, but cull distant stands independently.
-  for (const [key, batches] of groups) {
-    batches.forEach((data, i) => {
-      if (!data.length) return;
-      const mesh = sources[i].clone("stand" + key, null, true);
-      mesh.thinInstanceSetBuffer("matrix", new Float32Array(data), 16);
-      shadow.addShadowCaster(mesh);
-    });
-  }
-  for (const mesh of sources) mesh.setEnabled(false);
+  // Keep one draw per species and refill existing instance buffers at cell crossings.
+  const original = batches.map((b) => new Float32Array(b));
+  const visible = original.map((m) => m.slice());
+  sources.forEach((mesh, i) => {
+    mesh.thinInstanceSetBuffer("matrix", visible[i], 16, false);
+    mesh.alwaysSelectAsActiveMesh = true;
+    shadow.addShadowCaster(mesh);
+  });
+  let lastX = Infinity,
+    lastZ = Infinity;
+  scene.onBeforeRenderObservable.add(() => {
+    const camera = scene.activeCamera!;
+    const x = Math.round(camera.position.x / 96) * 96,
+      z = Math.round(camera.position.z / 96) * 96;
+    if (x === lastX && z === lastZ) return;
+    lastX = x;
+    lastZ = z;
+    for (let i = 0; i < sources.length; i++) {
+      const data = original[i],
+        target = visible[i],
+        radius = i === 3 ? 520 : 1580;
+      let offset = 0;
+      for (let j = 0; j < data.length; j += 16) {
+        if ((data[j + 12] - x) ** 2 + (data[j + 14] - z) ** 2 > radius * radius)
+          continue;
+        for (let k = 0; k < 16; k++) target[offset++] = data[j + k];
+      }
+      sources[i].setEnabled(offset > 0);
+      sources[i].thinInstanceCount = offset / 16;
+      sources[i].thinInstanceBufferUpdated("matrix");
+    }
+  });
   // Tilt only the card tops in local space.
   trees.forEach((mesh, i) => {
     const p = mesh.getVerticesData("position")!;

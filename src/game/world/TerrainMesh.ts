@@ -86,7 +86,8 @@ export async function terrain(
     if (a === lastX && b === lastZ) return;
     lastX = a;
     lastZ = b;
-    const tiles = selectTiles(x, z, factor);
+    // Use the interior to disambiguate a spawn exactly on a split plane.
+    const tiles = selectTiles((a + 0.5) * N, (b + 0.5) * N, factor);
     for (const [key, p] of active)
       if (!tiles.has(key)) {
         active.delete(key);

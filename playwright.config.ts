@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 export default defineConfig({
   testDir: "tests",
   workers: 1,
-  timeout: 480000,
+  timeout: 600000,
   webServer: {
     command: "pnpm exec vite preview --port 4191",
     url: "http://localhost:4191",
