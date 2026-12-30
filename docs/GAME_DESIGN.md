@@ -21,3 +21,5 @@ The Redaction unwrote cities and entire peoples. Their stairways remain, cut int
 Start on a grassy spur at dawn. Follow the mist between pine-covered limestone ridges. Use natural stone, weathered cloth, straw and forest colour, with light and distance guiding the eye. Avoid neon, glowing silhouettes and ornamental interface colours. Leave the view clear during play.
 
 Drag on the left to move and on the right to orbit. Use a short drag to walk, a longer drag to run, double chevrons to sprint and the up arrow to jump. On desktop use WASD or arrows, Ctrl to walk, Shift to sprint, Space to jump and mouse drag to look. Three fingers or F1 toggles diagnostics. Phase I begins with traversal. The Revisions are story design for later play.
+
+Hold Jump for full height or release early to hop. A press just before landing queues another jump. Hold the sprint chevrons, or double-tap empty space on the right and hold the second tap briefly to toggle sprint. Repeat to turn it off. On a standard Bluetooth gamepad use the left stick to move, right stick to look, south button to jump and left stick click or right bumper to sprint.

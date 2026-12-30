@@ -162,3 +162,47 @@ it.each([
   axes(new Set([key]), i);
   expect([i.a, i.b]).toEqual([x, z]);
 });
+it("scales air acceleration", () => {
+  const p = new CharacterController(flat);
+  const path = trace(p, 3, (i, t) => {
+    i.jump = t === 0;
+    i.held = true;
+    i.b = 1;
+  });
+  expect(path[0].speed).toBeCloseTo(0.24);
+});
+it("traverses successive stair treads and drops into recovery", () => {
+  const p = new CharacterController(flat);
+  for (let k = 1; k <= 4; k++)
+    p.space.addCollider({
+      kind: "box",
+      x: k,
+      z: spawn,
+      halfX: 0.5,
+      halfZ: 1,
+      bottom: -1,
+      top: k * 0.32,
+    });
+  const path = trace(p, 90, (i) => (i.a = 1));
+  expect(Math.max(...path.map((f) => f.y))).toBeCloseTo(1.28);
+  expect(path.some((f) => f.state === "landing")).toBe(true);
+});
+it("restores the camera gradually after a blocking object is removed", () => {
+  const b = new Boom(),
+    s = new Space();
+  const box = s.addCollider({
+    kind: "box",
+    x: 0,
+    z: 2,
+    bottom: 0,
+    top: 3,
+    halfX: 1,
+    halfZ: 0.25,
+  });
+  b.cast(flat, s, 0, 1, 0, 0, 0, 3.5, 1 / 60);
+  const prev = b.fraction;
+  s.removeCollider(box);
+  b.cast(flat, s, 0, 1, 0, 0, 0, 3.5, 1 / 60);
+  expect(b.fraction).toBeGreaterThan(prev);
+  expect(b.fraction).toBeLessThan(0.6);
+});
