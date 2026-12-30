@@ -102,6 +102,11 @@ test("play the Reach", async ({ page }) => {
   });
   await touch("touchEnd");
   await expect(page.locator("aside")).toBeVisible();
+  await page.getByLabel("Time", { exact: true }).fill("20");
+  expect(await page.evaluate(() => window.game.atmosphere.time)).toBe(20);
+  await page.keyboard.press("BracketRight");
+  expect(await page.evaluate(() => window.game.atmosphere.time)).toBe(21);
+  await page.getByLabel("Time", { exact: true }).fill("7");
   const saved = page.waitForEvent("download");
   await page.getByText("Capture PNG").tap();
   const file = await saved;
