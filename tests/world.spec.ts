@@ -109,5 +109,66 @@ test("play the Reach", async ({ page }) => {
   await file.saveAs("test-results/capture.png");
   await page.keyboard.press("F1");
   await expect(page.locator("aside")).toBeHidden();
+  await page.waitForFunction(() => !window.game.player.air);
+  await page.evaluate(() => {
+    const buttons = Array.from({ length: 16 }, (_, i) => ({
+      pressed: i === 10,
+    }));
+    Object.defineProperty(navigator, "getGamepads", {
+      configurable: true,
+      value: () => [
+        null,
+        { mapping: "standard", axes: [1, 0, 0.3, 0], buttons },
+      ],
+    });
+  });
+  await page.waitForFunction(
+    () => window.game.player.speed > 7 && window.game.rig.yaw > 0,
+  );
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "getGamepads", { value: () => [] }),
+  );
+  await page.waitForFunction(() => window.game.player.speed < 0.01);
+  for (const kind of ["cliff", "trees"]) {
+    await page.evaluate((kind) => {
+      const { player: p, rig } = window.game;
+      const g = p.ground;
+      for (let z = -290; z < 280; z += 2)
+        for (let x = -190; x <= 190; x += 2) {
+          const y = g(x, z);
+          if (
+            Math.abs(g(x + 0.5, z) - g(x - 0.5, z)) +
+              Math.abs(g(x, z + 0.5) - g(x, z - 0.5)) >
+              0.9 ||
+            p.space.queryCapsule(x, y, z, 0.35, 2)
+          )
+            continue;
+          const hit = p.space.queryRay(x, y + 1.26, z, 0.29, 0.6, -3.45, 0.21);
+          if (
+            kind === "trees"
+              ? hit < 0.5 || hit > 0.88 || g(x, z - 3) > y + 1
+              : hit < 1 || g(x, z - 3) < y + 2.4
+          )
+            continue;
+          p.x = x;
+          p.z = z;
+          p.y = y;
+          p.heading = p.facing = 0;
+          rig.yaw = 0;
+          rig.eye = y + 1.26;
+          rig.pitch = 0.175;
+          return;
+        }
+      throw Error("missing pose");
+    }, kind);
+    await page.waitForFunction(() => window.game.rig.boom.fraction < 0.98);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await snap(kind === "trees" ? 5 : 4);
+  }
   expect(errors).toEqual([]);
 });

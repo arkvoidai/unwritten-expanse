@@ -144,6 +144,7 @@ export async function character(scene: Scene, shadow: ShadowGenerator) {
     [1.43, 0.114],
     [1.45, 0.106],
   ]);
+  const firstHeadPart = scene.meshes.length;
   oval(skin, 1.53, 0.25, 0.31, 0.255, 0, 0.015);
   oval(hair, 1.587, 0.276, 0.245, 0.274, 0, -0.02);
   const straw = cloth("#b4996e");
@@ -168,6 +169,10 @@ export async function character(scene: Scene, shadow: ShadowGenerator) {
     ]).scaling.z = 1;
   }
 
+  const head = new TransformNode("head", scene);
+  head.parent = body;
+  for (const mesh of scene.meshes.slice(firstHeadPart)) mesh.parent = head;
+  root.metadata = { head };
   oval(hair, 1.37, 0.18, 0.47, 0.125, 0, -0.125).rotation.x = 0.24;
   for (const side of [-1, 1]) {
     const ribbon = oval(silk, 0.74, 0.065, 0.59, 0.038, 0.058 * side, -0.18);
