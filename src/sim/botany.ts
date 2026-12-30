@@ -99,14 +99,14 @@ export function tree(k: number, v: number, level: number) {
     H = heights[k],
     bamboo = k === 3;
   if (level >= 2) {
-    const planes = level === 2 ? 3 : 2;
+    const planes = level === 3 ? 2 : 3;
     for (let i = 0; i < planes; i++)
       m.card(
         [0, -0.38, 0],
         (i * Math.PI) / planes,
         widths[k],
         H * 1.26,
-        24 + k * 8 + Math.round((i * 8) / planes),
+        24 + k * 8 + ((v * 3 + Math.round((i * 4) / planes)) % 8),
         1,
         0,
         level === 2 ? 17 : 1,
