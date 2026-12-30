@@ -94,3 +94,40 @@ it("glides against the long face of a generated wall and resists the outer edge"
   for (let j = 0; j < 900; j++) p.step(i);
   expect(p.x).toBeLessThan(1900);
 });
+
+it("leaves a traversable arch opening between two solid abutments", () => {
+  const m = marks.find((m) => m.name === "CloudGate");
+  const g = mesh(
+    density(932 + marks.indexOf(m), m.arch, false, m.lean),
+    56,
+    false,
+    true,
+  );
+  const space = new Space();
+  for (const [a, b, c, d, e, f] of proxies(g.vertices, g.indices)) {
+    space.addCollider({
+      kind: "box",
+      x: ((a + b) * m.radius) / 2,
+      z: ((e + f) * m.radius) / 2,
+      halfX: ((b - a) * m.radius) / 2 + 0.01,
+      halfZ: ((f - e) * m.radius) / 2 + 0.01,
+      bottom: (c * m.height) / 4.55 - 0.01,
+      top: (d * m.height) / 4.55 + 0.01,
+    });
+  }
+  const i = new Intent();
+  i.b = 1;
+  i.sprint = true;
+  for (const x of [-33, 0, 33]) {
+    const p = new CharacterController(() => 0, space);
+    p.x = x;
+    p.z = -55;
+    for (let j = 0; j < 860; j++) {
+      p.step(i);
+      if (space.queryCapsule(p.x, p.y, p.z, 0.25, 1.75))
+        throw Error("capsule inside gate");
+    }
+    if (!x) expect(p.z).toBeGreaterThan(53);
+    else expect(p.z).toBeLessThan(-10);
+  }
+});
