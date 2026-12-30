@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { Heightfield, height, spawn } from "./height";
-import { CharacterController, safeCamera, axes, Trunks } from "./motion";
+import { Heightfield, height, spawn, random } from "./height";
+import { CharacterController, Intent, axes } from "./motion";
 const h = new Heightfield();
 it("reproduces the seed and keeps playable relief", () => {
   expect(h.data).toEqual(new Heightfield().data);
@@ -21,39 +21,134 @@ it("shares borders across every chunk and interpolates unit normals", () => {
       expect(Math.hypot(...h.normal(x + 0.4, z))).toBeCloseTo(1, 6);
     }
 });
-it("moves at walk, run and sprint speeds and lands", () => {
-  for (const [b, speed] of [
-    [0.4, 2],
-    [1, 6],
-    [1, 8.5],
-  ]) {
-    const p = new CharacterController((x, z) => h.at(x, z));
-    for (let i = 0; i < 60; i++) p.step(0, b, 0, speed > 6, i === 0);
-    expect(p.z - spawn).toBeCloseTo(speed);
-    expect(p.air).toBe(false);
-    expect(p.y).toBe(p.ground(p.x, p.z));
+import { Space } from "./space";
+import { Boom } from "./orbit";
+import { trace } from "./scenario";
+const flat = () => 0;
+it("ramps, brakes, turns and walks", () => {
+  const p = new CharacterController(flat);
+  const run = trace(p, 60, (i) => (i.a = 1));
+  expect(run.findIndex((f) => f.speed >= 5.999)).toBe(14);
+  expect(run.findIndex((f) => f.facing >= Math.PI * 0.45)).toBe(7);
+  const stop = trace(p, 15, () => {});
+  expect(stop.findIndex((f) => f.speed < 0.001)).toBe(8);
+  expect(p.x - run[59].x).toBeCloseTo(0.4);
+  expect(trace(p, 30, (i) => (i.b = 1 / 3)).at(-1)?.speed).toBeCloseTo(2);
+});
+it("jumps with variable apex and buffers before contact", () => {
+  for (const held of [true, false]) {
+    const path = trace(new CharacterController(flat), 65, (i, t) => {
+      i.jump = t === 0;
+      i.held = held;
+    });
+    const apex = Math.max(...path.map((f) => f.y));
+    expect(apex).toBeCloseTo(held ? 1.2 : 0.26, 1);
+    if (held) expect(path.findIndex((f) => f.state === "landing")).toBe(41);
+  }
+  for (const tick of [34, 36]) {
+    const path = trace(new CharacterController(flat), 50, (i, t) => {
+      i.jump = t === 0 || t === tick;
+      i.held = true;
+    });
+    expect(path[42].jumped).toBe(tick === 36);
   }
 });
-it("slides off steep cliffs but climbs moderate hills", () => {
-  for (const slope of [1, 1.3]) {
-    const p = new CharacterController((x) => slope * x);
-    p.step(1, 0, 0, false, false);
-    expect(p.x > 0).toBe(slope === 1);
+it("allows coyote jumps only during grace", () => {
+  for (const t of [7, 8]) {
+    const p = new CharacterController(flat);
+    p.ground = () => -4;
+    const path = trace(p, 12, (i, k) => {
+      i.jump = k === t;
+      i.held = true;
+    });
+    expect(path[t].jumped).toBe(t === 7);
   }
 });
-it("stops at trunks across grid boundaries", () => {
-  const t = new Trunks();
-  t.add(0, spawn + 2, 0.3);
-  const p = new CharacterController(() => 0, t);
-  for (let i = 0; i < 60; i++) p.step(0, 1, 0, false, false);
-  expect(p.z - spawn).toBeCloseTo(1.4);
-});
-it("keeps the orbit above terrain", () => {
-  const g = (x: number, z: number) => h.at(x, z);
-  for (let x = -450; x < 450; x += 3) {
-    const [a, b, c] = safeCamera(g, x, g(x, 0) + 1, 0, 2, -2, -3);
-    expect(b).toBeGreaterThan(g(a, c) + 0.27);
+it("climbs 49 degrees and slides at 51", () => {
+  for (const d of [49, 51]) {
+    const p = new CharacterController((x) => x * Math.tan((d * Math.PI) / 180));
+    trace(p, 60, (i) => (i.a = 1));
+    expect(p.x).toBeCloseTo(d === 49 ? 5.3 : -1.6);
   }
+});
+it("crosses kerbs but stops at a thin wall, including sprint", () => {
+  for (const top of [0.4, 0.41, 3]) {
+    const p = new CharacterController(flat);
+    const wall = p.space.addCollider({
+      kind: "box",
+      x: 4,
+      z: spawn,
+      halfX: 0.001,
+      halfZ: 2,
+      bottom: -1,
+      top,
+    });
+    const path = trace(p, 90, (i) => {
+      i.a = 1;
+      i.sprint = true;
+    });
+    expect(path[40].speed).toBeCloseTo(8.5);
+    expect(p.x > 4).toBe(top === 0.4);
+    expect(p.space.queryRay(0, 0.2, spawn, 8, 0, 0)).toBeCloseTo(0.5);
+    p.space.removeCollider(wall);
+    expect(p.space.queryRay(0, 0.2, spawn, 8, 0, 0)).toBe(1);
+  }
+});
+it("resolves a trough along a deterministic tangent", () => {
+  const p = new CharacterController((x) => Math.abs(x) * 2);
+  trace(p, 60, (i) => (i.a = 1));
+  expect(p.z).toBeGreaterThan(spawn + 0.8);
+});
+it("stops at trunks and shortens camera", () => {
+  const p = new CharacterController(flat);
+  p.space.addCollider({
+    kind: "cylinder",
+    x: 0,
+    z: spawn + 2,
+    radius: 0.3,
+    bottom: 0,
+    top: 9,
+  });
+  trace(p, 60, (i) => (i.b = 1));
+  expect(p.z - spawn).toBeCloseTo(1.45, 1);
+  const b = new Boom();
+  b.cast(flat, p.space, 0, 1, spawn, 0, 0, 3.5, 1 / 60);
+  expect(b.z - spawn).toBeLessThan(1.5);
+});
+it("clears terrain for 1000 seeded poses", () => {
+  const g = (x: number, z: number) => h.at(x, z),
+    r = random(8),
+    b = new Boom(),
+    space = new Space();
+  for (let j = 0; j < 1000; j++) {
+    const x = r() * 1000 - 500,
+      z = r() * 1000 - 500;
+    b.cast(
+      g,
+      space,
+      x,
+      g(x, z) + 1,
+      z,
+      r() * 7 - 3.5,
+      r() * 5 - 2,
+      z % 3,
+      1 / 60,
+    );
+    expect(b.y - g(b.x, b.z)).toBeGreaterThan(0.209);
+  }
+});
+it("profiles reusable controller and camera storage", () => {
+  const p = new CharacterController((x, z) => h.at(x, z)),
+    b = new Boom(),
+    intent = new Intent();
+  const start = performance.now();
+  for (let j = 0; j < 30000; j++) {
+    intent.b = j % 120 < 60 ? 1 : -1;
+    p.step(intent);
+    b.cast(p.ground, p.space, p.x, p.y + 1, p.z, 0, 0.4, -3.5, 1 / 60);
+  }
+  console.log("ms per pair", (performance.now() - start) / 30000);
+  expect(p.space.cells.size).toBe(0);
 });
 it.each([
   ["KeyW", 0, 1],
@@ -62,6 +157,8 @@ it.each([
   ["KeyD", 1, 0],
   ["ArrowRight", 1, 0],
   ["ArrowUp", 0, 1],
-] as const)("maps %s", (key, x, z) =>
-  expect(axes(new Set([key]))).toEqual([x, z]),
-);
+] as const)("maps %s", (key, x, z) => {
+  const i = new Intent();
+  axes(new Set([key]), i);
+  expect([i.a, i.b]).toEqual([x, z]);
+});

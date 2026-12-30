@@ -1,17 +1,24 @@
+import { M } from "./config/movement";
 import { contact } from "./player/Contact";
 import { grass } from "./world/Grass";
 import { Engine, WebGPUEngine, Scene, Vector3 } from "@babylonjs/core";
 import { Heightfield } from "../sim/height";
-import { CharacterController } from "../sim/motion";
-import { CameraRig, angle } from "./player/CameraRig";
+import { angle, CharacterController } from "../sim/motion";
+import { CameraRig } from "./player/CameraRig";
 import { character } from "./player/CharacterModel";
 import { terrain } from "./world/TerrainMesh";
 import { dawn } from "./world/Sky";
 import { forest } from "./world/Forest";
 import { overlay } from "./debug/Overlay";
 import { Input } from "./input/Input";
+export interface PoseOffsets {
+  look: number;
+  lean: number;
+  squash: number;
+}
 export class Game {
   ready = false;
+  rig!: CameraRig;
   player!: CharacterController;
   field!: Heightfield;
   debug!: ReturnType<typeof overlay>;
@@ -55,7 +62,7 @@ export class Game {
     window.addEventListener("resize", () => engine.resize());
     const scene = new Scene(engine);
     scene.metadata = {};
-    const rig = new CameraRig(scene),
+    const rig = (this.rig = new CameraRig(scene)),
       { sun, shadow } = dawn(scene);
     const h = (this.field = await grid);
     worker.terminate();
@@ -70,7 +77,7 @@ export class Game {
       trunks,
     ));
     this.debug = overlay(scene, canvas, reason);
-    const input = new Input(canvas, rig, this.debug.toggle);
+    const input = new Input(canvas, this.debug.toggle);
     let elapsed = 0,
       frames = 0,
       total = 0,
@@ -79,16 +86,21 @@ export class Game {
       wasMoving = false;
     const last = new Vector3(p.x, p.y, p.z),
       next = last.clone();
+    const pose: PoseOffsets = { look: 0, lean: 0, squash: 0 };
     progress(88);
     engine.runRenderLoop(() => {
       const dt = Math.min(0.15, engine.getDeltaTime() / 1000);
       elapsed += dt;
       while (elapsed >= 1 / 60) {
         last.copyFrom(next);
-        const { a, b, jump, sprint } = input.read();
+        const intent = input.read();
+        rig.look(intent);
         if (!wasMoving || previousLook !== rig.lastLook) steer = rig.yaw;
         previousLook = rig.lastLook;
-        p.step(a, b, steer, sprint, jump);
+        p.step(intent, steer);
+        if (p.jumped || p.landed)
+          navigator.vibrate?.(p.jumped ? 12 : Math.min(42, 9 + p.landed * 8));
+        if (p.landed > M.hardFall) rig.impact = M.shake;
         wasMoving = p.speed > 0;
         next.set(p.x, p.y, p.z);
         elapsed -= 1 / 60;
@@ -96,9 +108,14 @@ export class Game {
       const model = animate(p.speed, p.air, dt);
       Vector3.LerpToRef(last, next, elapsed * 60, model.position);
       shade(model.position);
-      model.rotation.y +=
-        angle(model.rotation.y, p.heading) * (1 - Math.exp(-dt * 15));
-      rig.update(p.ground, model.position, dt, p.heading, p.speed > 3);
+      pose.look = angle(p.facing, p.heading) * 0.32;
+      pose.lean = (M.lean * p.speed) / M.sprint;
+      pose.squash = M.squash * Math.min(1, p.recovery / 0.13);
+      model.rotation.y = p.facing;
+      if (model.metadata?.head) model.metadata.head.rotation.y = pose.look;
+      model.rotation.x = pose.lean;
+      model.scaling.y = 1 - pose.squash;
+      rig.update(p, model.position, dt, input.intent.b > 0.55);
       sun.position
         .copyFrom(model.position)
         .subtractInPlace(sun.direction.scale(200));

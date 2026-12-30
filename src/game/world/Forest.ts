@@ -11,10 +11,10 @@ import {
   ShadowGenerator,
 } from "@babylonjs/core";
 import { Heightfield, random, spawn, noise } from "../../sim/height";
-import { Trunks } from "../../sim/motion";
+import { Space } from "../../sim/space";
 export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
   const r = random(76),
-    trunks = new Trunks();
+    trunks = new Space();
   function material(color: string) {
     const m = new StandardMaterial(color, scene);
     m.diffuseColor = Color3.FromHexString(color);
@@ -125,11 +125,27 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
       Quaternion.RotationYawPitchRoll(r() * 6, stone ? r() : 0, 0),
       new Vector3(x, y - 0.16, z),
     ).asArray();
-    if (stone) batches[4].push(...mat);
-    else {
+    if (stone) {
+      batches[4].push(...mat);
+      trunks.addCollider({
+        kind: "cylinder",
+        x,
+        z,
+        bottom: y - size,
+        top: y + size * 0.78 - 0.16,
+        radius: size * 0.73,
+      });
+    } else {
       batches[i % 3].push(...mat);
       batches[3].push(...mat);
-      trunks.add(x, z, 0.25 * size);
+      trunks.addCollider({
+        kind: "cylinder",
+        x,
+        z,
+        bottom: y - size,
+        top: y + 9 * size,
+        radius: 0.25 * size,
+      });
     }
   }
   [...trees, trunk, rock].forEach((mesh, i) => {
