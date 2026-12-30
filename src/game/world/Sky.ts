@@ -1,64 +1,87 @@
 import {
   Scene,
   MeshBuilder,
-  ShaderMaterial,
   Vector3,
   Color3,
   HemisphericLight,
   DirectionalLight,
   ShadowGenerator,
+  CascadedShadowGenerator,
   StandardMaterial,
   RawTexture,
   Texture,
 } from "@babylonjs/core";
 import { noise, clamp } from "../../sim/height";
-export function dawn(scene: Scene) {
+import { smooth } from "../../sim/astronomy";
+import { AtmosphereState } from "./atmosphere/AtmosphereState";
+import { installAerial } from "./atmosphere/Aerial";
+import { dome } from "./atmosphere/Dome";
+export function dawn(scene: Scene, state: AtmosphereState) {
+  installAerial();
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogColor = new Color3(0.765, 0.816, 0.88);
-  scene.fogDensity = 0.00112;
   const ambient = new HemisphericLight("sky", Vector3.Up(), scene);
-  ambient.diffuse = new Color3(0.81, 0.88, 1);
-  ambient.intensity = 0.82;
-  ambient.groundColor = new Color3(0.42, 0.43, 0.45);
-  const sun = new DirectionalLight(
-    "east",
-    new Vector3(0.42, -0.27, -0.89).normalize(),
-    scene,
-  );
-  sun.diffuse = new Color3(1, 0.82, 0.61);
-  sun.intensity = 1.75;
-  sun.shadowFrustumSize = 192;
-  sun.shadowMinZ = 1;
-  sun.shadowMaxZ = 450;
-  const shadow = new ShadowGenerator(1024, sun);
+  const sun = new DirectionalLight("key", new Vector3(0.2, -0.25, -0.9), scene);
+  const phone = matchMedia("(pointer:coarse)").matches;
+  let shadow: ShadowGenerator;
+  try {
+    if (!CascadedShadowGenerator.IsSupported) throw Error("CSM unsupported");
+    const csm = new CascadedShadowGenerator(
+      phone ? 1024 : 1536,
+      sun,
+      true,
+      scene.activeCamera,
+    );
+    csm.numCascades = phone ? 3 : 4;
+    csm.shadowMaxZ = phone ? 150 : 400;
+    csm.lambda = 0.78;
+    csm.stabilizeCascades = true;
+    csm.cascadeBlendPercentage = 0.14;
+    csm.depthClamp = true;
+    csm.autoCalcDepthBounds = false;
+    shadow = csm;
+  } catch {
+    sun.shadowFrustumSize = 192;
+    sun.shadowMinZ = 1;
+    sun.shadowMaxZ = 450;
+    shadow = new ShadowGenerator(1024, sun);
+  }
   shadow.usePercentageCloserFiltering = true;
-  shadow.bias = 0.0002;
-  shadow.normalBias = 0.035;
-  const sky = MeshBuilder.CreateSphere(
-    "sky",
-    { diameter: 12500, segments: 24 },
-    scene,
-  );
-  sky.infiniteDistance = true;
-  sky.isPickable = false;
-  const m = new ShaderMaterial(
-    "light",
-    scene,
-    {
-      vertexSource: `precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 ray;
- void main(){ray=position;gl_Position=worldViewProjection*vec4(position,1.);}`,
-      fragmentSource: `precision highp float;varying vec3 ray;
- void main(){vec3 d=normalize(ray);float h=max(0.,d.y);
- float r=distance(d,normalize(vec3(-.26,.222,1.)));
- vec3 col=mix(vec3(.96,.882,.81),vec3(.31,.52,.73),1.-exp(-h*3.1));
- col+=vec3(.27,.16,.062)*exp(-r*3.)+vec3(.34,.26,.12)*exp(-r*13.);
- col+=vec3(.5,.6,.48)*(1.-smoothstep(.022,.024,r));gl_FragColor=vec4(col,1.);}`,
-    },
-    { attributes: ["position"], uniforms: ["worldViewProjection"] },
-  );
-  m.backFaceCulling = false;
-  m.disableDepthWrite = true;
-  sky.material = m;
+  shadow.filteringQuality = phone
+    ? ShadowGenerator.QUALITY_LOW
+    : ShadowGenerator.QUALITY_MEDIUM;
+  shadow.bias = 0.00016;
+  shadow.normalBias = 0.025;
+  dome(scene, state);
+  const mist: StandardMaterial[] = [];
+  const horizonSun = (scene.metadata.horizonSun = new Vector3());
+  state.subscribe((s) => {
+    const night = s.sy < -0.05;
+    horizonSun.set(s.sx, s.sy, s.sz);
+    scene.fogStart = s.sx * s.light;
+    scene.fogEnd = s.sz * s.light;
+    scene.fogDensity = s.fog;
+    scene.fogColor.set(s.fr, s.fg, s.fb);
+    ambient.diffuse.set(s.ar, s.ag, s.ab);
+    ambient.groundColor.set(s.ar * 0.48, s.ag * 0.48, s.ab * 0.53);
+    ambient.intensity = s.exposure;
+    sun.direction
+      .set(
+        night ? -s.mx : -s.sx,
+        -Math.max(0.025, night ? s.my : s.sy),
+        night ? -s.mz : -s.sz,
+      )
+      .normalize();
+    if (night) sun.diffuse.set(0.48, 0.64, 0.97);
+    else sun.diffuse.set(s.sr, s.sg, s.sb);
+    sun.intensity =
+      s.exposure *
+      (night ? 0.31 * s.moonlight * smooth(-0.05, -0.12, s.sy) : s.flux);
+    for (let i = 0; i < mist.length; i++) {
+      const m = mist[i];
+      m.alpha = (0.21 - i * 0.011) * s.mist;
+      m.emissiveColor.set(s.fr * 1.1, s.fg * 1.08, s.fb * 1.03);
+    }
+  });
   const rgba = new Uint8Array(256 * 256 * 4);
   for (let i = 0; i < 65536; i++) {
     const x = i % 256,
@@ -102,7 +125,9 @@ export function dawn(scene: Scene) {
     fog.opacityTexture = clouds;
     fog.alpha = 0.22 - i * 0.012;
     fog.backFaceCulling = false;
+    mist.push(fog);
     sheet.material = fog;
   }
-  return { sun, shadow };
+  state.setTimeOfDay(state.time);
+  return { sun, shadow, phone };
 }

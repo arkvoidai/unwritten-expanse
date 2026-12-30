@@ -1,3 +1,4 @@
+import { AtmosphereState } from "./world/atmosphere/AtmosphereState";
 import { M } from "./config/movement";
 import { contact } from "./player/Contact";
 import { grass } from "./world/Grass";
@@ -17,6 +18,14 @@ export interface PoseOffsets {
   squash: number;
 }
 export class Game {
+  readonly atmosphere = new AtmosphereState();
+  lighting!: ReturnType<typeof dawn>;
+  setTimeOfDay(hours: number) {
+    this.atmosphere.setTimeOfDay(hours);
+  }
+  setTimeScale(scale: number) {
+    this.atmosphere.setTimeScale(scale);
+  }
   ready = false;
   loadMs = 0;
   rig!: CameraRig;
@@ -67,7 +76,8 @@ export class Game {
     const scene = new Scene(engine);
     scene.metadata = {};
     const rig = (this.rig = new CameraRig(scene)),
-      { sun, shadow } = dawn(scene);
+      { sun, shadow } = (this.lighting = dawn(scene, this.atmosphere));
+    if (navigator.webdriver) this.setTimeScale(0);
     const survey = await grid;
     const h = (this.field = new Heightfield(survey.data, survey.maps));
     worker.terminate();
@@ -81,7 +91,7 @@ export class Game {
       (x, z) => h.at(x, z),
       trunks,
     ));
-    this.debug = overlay(scene, canvas, reason);
+    this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow);
     const input = new Input(canvas, this.debug.toggle);
     let elapsed = 0,
       frames = 0,
@@ -125,6 +135,8 @@ export class Game {
       sun.position
         .copyFrom(model.position)
         .subtractInPlace(sun.direction.scale(200));
+      if (this.ready && !document.hidden)
+        this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
       scene.render();
       if (!this.ready && scene.isReady()) {
         this.loadMs = performance.now();

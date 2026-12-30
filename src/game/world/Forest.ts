@@ -95,6 +95,7 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
   );
   trunk.bakeTransformIntoVertices(Matrix.Translation(0, 4, 0));
   trunk.material = bark;
+  trunk.receiveShadows = true;
   const rock = MeshBuilder.CreateIcoSphere(
     "karst",
     { subdivisions: 1, flat: true },
