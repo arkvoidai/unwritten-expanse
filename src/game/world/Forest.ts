@@ -103,9 +103,9 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
   rock.material = material("#938e82");
   rock.receiveShadows = true;
   const batches: number[][] = [[], [], [], [], []];
-  for (let i = 0; i < 19400; i++) {
-    const x = r() * 1024 - 512,
-      z = r() * 1024 - 512,
+  for (let i = 0; i < 52000; i++) {
+    const x = (r() - 0.5) * (i < 19400 ? 1024 : 4096),
+      z = (r() - 0.5) * (i < 19400 ? 1024 : 4096),
       y = h.at(x, z),
       d = Math.hypot(x, z - spawn);
     if (d < 10 || (Math.abs(x) < 13 && z > spawn && z < spawn + 55)) continue;
@@ -114,8 +114,9 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
     if (
       !stone &&
       (h.normal(x, z)[1] < 0.68 ||
-        y > 234 ||
-        noise(x / 61, z / 53) < -0.48 ||
+        h.forest(x, z) < 0.27 ||
+        h.moisture(x, z) < 0.09 ||
+        noise(x / 61, z / 53) < -0.54 ||
         (d < 30 && x > 0))
     )
       continue;
@@ -148,9 +149,38 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
       });
     }
   }
-  [...trees, trunk, rock].forEach((mesh, i) => {
-    mesh.thinInstanceSetBuffer("matrix", new Float32Array(batches[i]), 16);
+  const sources = [...trees, trunk, rock];
+  // Keep one draw per species and refill existing instance buffers at cell crossings.
+  const original = batches.map((b) => new Float32Array(b));
+  const visible = original.map((m) => m.slice());
+  sources.forEach((mesh, i) => {
+    mesh.thinInstanceSetBuffer("matrix", visible[i], 16, false);
+    mesh.alwaysSelectAsActiveMesh = true;
     shadow.addShadowCaster(mesh);
+  });
+  let lastX = Infinity,
+    lastZ = Infinity;
+  scene.onBeforeRenderObservable.add(() => {
+    const camera = scene.activeCamera!;
+    const x = Math.round(camera.position.x / 96) * 96,
+      z = Math.round(camera.position.z / 96) * 96;
+    if (x === lastX && z === lastZ) return;
+    lastX = x;
+    lastZ = z;
+    for (let i = 0; i < sources.length; i++) {
+      const data = original[i],
+        target = visible[i],
+        radius = i === 3 ? 520 : 1580;
+      let offset = 0;
+      for (let j = 0; j < data.length; j += 16) {
+        if ((data[j + 12] - x) ** 2 + (data[j + 14] - z) ** 2 > radius * radius)
+          continue;
+        for (let k = 0; k < 16; k++) target[offset++] = data[j + k];
+      }
+      sources[i].setEnabled(offset > 0);
+      sources[i].thinInstanceCount = offset / 16;
+      sources[i].thinInstanceBufferUpdated("matrix");
+    }
   });
   // Tilt only the card tops in local space.
   trees.forEach((mesh, i) => {

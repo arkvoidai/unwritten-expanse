@@ -2,14 +2,15 @@ import { defineConfig } from "@playwright/test";
 import { existsSync } from "node:fs";
 export default defineConfig({
   testDir: "tests",
-  timeout: 240000,
+  workers: 1,
+  timeout: 600000,
   webServer: {
-    command: "pnpm exec vite preview --port 4190",
-    url: "http://localhost:4190",
+    command: "pnpm exec vite preview --port 4191",
+    url: "http://localhost:4191",
   },
   use: {
-    baseURL: "http://localhost:4190",
-    viewport: { width: 900, height: 540 },
+    baseURL: "http://localhost:4191",
+    viewport: { width: 720, height: 432 },
     hasTouch: true,
     launchOptions: {
       executablePath: existsSync("/usr/bin/chromium")

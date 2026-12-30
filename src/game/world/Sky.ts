@@ -15,7 +15,7 @@ import { noise, clamp } from "../../sim/height";
 export function dawn(scene: Scene) {
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogColor = new Color3(0.765, 0.816, 0.88);
-  scene.fogDensity = 0.00215;
+  scene.fogDensity = 0.00112;
   const ambient = new HemisphericLight("sky", Vector3.Up(), scene);
   ambient.diffuse = new Color3(0.81, 0.88, 1);
   ambient.intensity = 0.82;
@@ -27,7 +27,7 @@ export function dawn(scene: Scene) {
   );
   sun.diffuse = new Color3(1, 0.82, 0.61);
   sun.intensity = 1.75;
-  sun.shadowFrustumSize = 160;
+  sun.shadowFrustumSize = 192;
   sun.shadowMinZ = 1;
   sun.shadowMaxZ = 450;
   const shadow = new ShadowGenerator(1024, sun);
@@ -36,7 +36,7 @@ export function dawn(scene: Scene) {
   shadow.normalBias = 0.035;
   const sky = MeshBuilder.CreateSphere(
     "sky",
-    { diameter: 2700, segments: 24 },
+    { diameter: 12500, segments: 24 },
     scene,
   );
   sky.infiniteDistance = true;
@@ -91,7 +91,7 @@ export function dawn(scene: Scene) {
   for (let i = 0; i < 15; i++) {
     const sheet = MeshBuilder.CreateGround(
       "vapour",
-      { width: 1050, height: 1050 },
+      { width: 4100, height: 4100 },
       scene,
     );
     sheet.position.y = 53 + i * 2.3;
