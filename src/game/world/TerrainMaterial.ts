@@ -123,10 +123,12 @@ export async function stoneAndGrass(
  float dirt=max(track*(1.-smoothstep(20.,90.,abs(P.z+246.))),1.-smoothstep(.02,.34,climate.r+patchiness*.43));
  vec3 meadow=mix(tileAt(uv,vec2(0.)),tileAt(uv*.71,vec2(1.,0.)),dirt);
  vec3 rock=weights.x*tileAt(P.zy*.19,vec2(0.,1.))+weights.z*tileAt(P.xy*.19,vec2(0.,1.))+weights.y*tileAt(uv*.41,vec2(0.,1.));
- rock=mix(rock,vec3(.65,.64,.61),farMix);
+ vec3 bands=weights.x*tileAt(P.zy*.011,vec2(0.,1.))+weights.z*tileAt(P.xy*.011,vec2(0.,1.))+weights.y*tileAt(P.xz*.011,vec2(0.,1.));
+ rock=mix(rock,bands*.56+vec3(.28,.28,.27),farMix);
+ rock*=.92+.13*field.a+.08*macroTint.r;
  meadow=mix(meadow,mix(vec3(.464,.511,.296),vec3(.57,.46,.336),dirt),farMix);
- float wet=smoothstep(.47,.93,climate.r+climate.g*.6);
- rock*=mix(vec3(1.04,1.01,.98),vec3(.57,.61,.66),wet);
+ float wet=smoothstep(.49,.94,climate.r+.16*smoothstep(.52,.86,climate.g));
+ rock*=mix(vec3(1.04,1.01,.98),vec3(.66,.69,.73),wet);
  vec3 land=mix(mix(meadow,mix(tileAt(uv*.46,vec2(1.)),vec3(.525,.51,.47),farMix),talus),rock,bare);
  land*=.94+patchiness*.47-.14*wet;
  baseColor.rgb=mix(land,vec3(.85,.87,.89),climate.b*.78);

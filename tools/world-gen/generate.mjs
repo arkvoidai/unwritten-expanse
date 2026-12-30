@@ -18,12 +18,11 @@ export function relief(x, z, p) {
   }
   const shoulder = smooth(clamp((side - 45) / 700));
   const spine = Math.exp(-(((side - p.ridgeX) / 432) ** 2));
-  const lake = smooth(
-    clamp(
-      (Math.hypot(x - p.lakeX, z - p.lakeZ) - p.lakeRadius * 0.55) /
-        p.lakeRadius,
-    ),
+  const lakeDistance = Math.hypot(
+    x - p.lakeX + 83 * noise(x / 163, z / 219),
+    0.8 * (z - p.lakeZ) + 65 * noise(z / 100, x / 194),
   );
+  const lake = smooth(clamp((lakeDistance / p.lakeRadius - 0.31) / 2.25));
   const outer =
     18 +
     lake *
@@ -143,10 +142,16 @@ export function derive(q, n) {
     const s =
       (Math.atan(Math.hypot(q[a] - q[b], q[c] - q[d]) / 256) * 2) / Math.PI;
     const curve = (q[a] + q[b] + q[c] + q[d] - 4 * q[k]) / 256;
-    const f = Math.log2(flow[k]) / 20,
+    const f = clamp(Math.log2(flow[k]) / 20),
       y = q[k] / 64;
     const wet =
-      0.35 + f * 1.65 - s * 0.43 + curve * 0.2 + 0.17 * noise(x / 72, z / 76);
+      0.43 +
+      0.58 * f +
+      0.37 * smooth(clamp((f - 0.35) * 3)) -
+      s * 0.29 +
+      curve * 0.1 +
+      0.22 * noise(x / 72, z / 76) +
+      0.085 * noise(x / 18, z / 17);
     maps[0][k] = byte(s);
     maps[1][k] = byte(0.5 + curve);
     maps[2][k] = Math.round(255 * f);
@@ -169,12 +174,26 @@ export function derive(q, n) {
     }
     if (line.length >= 6) rivers.push(line);
   }
+  maps[3].set(smoothGrid(maps[3], n, 3));
   return { names, maps, rivers, flow, down };
 }
 export function generate(n, p, log = () => {}) {
   const h = Float32Array.from({ length: n * n }, (_, i) =>
     relief(((i % n) - n / 2) * 2, (Math.floor(i / n) - n / 2) * 2, p),
   );
+  // Round isolated spikes before transport. Retain the fine ridge texture
+  // and the original walking shelf so the approach to the start is continuous.
+  const blurred = smoothGrid(h, n, 6);
+  for (let i = 0; i < h.length; i++) {
+    const x = ((i % n) - n / 2) * 2,
+      z = (Math.floor(i / n) - n / 2) * 2;
+    const weight = smooth(clamp((Math.hypot(x, z - spawn) - 16) / 64));
+    h[i] +=
+      weight *
+      (0.78 * (blurred[i] - h[i]) +
+        2.8 * noise(x / 16, z / 17) +
+        0.95 * noise(z / 9, x / 7));
+  }
   log("base");
   erode(h, n, p);
   log("erosion");
@@ -185,4 +204,31 @@ export function generate(n, p, log = () => {}) {
     return Math.round(clamp(y, 0, 1023) * 64);
   });
   return { q, ...derive(q, n) };
+}
+
+// Separable box filter with clamped boundary samples.
+function smoothGrid(input, n, r) {
+  const tmp = new Float32Array(input.length),
+    out = new Float32Array(input.length);
+  for (let j = 0; j < n; j++) {
+    let sum = 0;
+    for (let i = -r; i < n; i++) {
+      if (i === -r)
+        for (let k = -r; k < r; k++)
+          sum += input[j * n + clamp(i + k, 0, n - 1)];
+      sum += input[j * n + clamp(i + r, 0, n - 1)];
+      if (i >= 0) tmp[i * n + j] = sum / (2 * r + 1);
+      sum -= input[j * n + clamp(i - r, 0, n - 1)];
+    }
+  }
+  for (let j = 0; j < n; j++) {
+    let sum = 0;
+    for (let k = -r; k < r; k++) sum += tmp[j * n + Math.max(k, 0)];
+    for (let i = 0; i < n; i++) {
+      sum += tmp[j * n + Math.min(i + r, n - 1)];
+      out[i * n + j] = sum / (2 * r + 1);
+      sum -= tmp[j * n + Math.max(0, i - r)];
+    }
+  }
+  return out;
 }
