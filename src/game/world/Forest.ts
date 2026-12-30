@@ -27,26 +27,26 @@ export function forest(scene:Scene,h:Heightfield,shadow:ShadowGenerator){
  }
  tex.hasAlpha=true;tex.update()
  const m=material(['#cccebf','#a6b8bd','#d9d3bd'][v])
- m.diffuseTexture=tex;m.backFaceCulling=false;m.transparencyMode=1;m.alphaCutOff=.39
+ m.diffuseTexture=tex;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=1;m.alphaCutOff=.39
  const cards=Array.from({length:3},(_,i)=>{
- const a=MeshBuilder.CreatePlane('branch',{width:4.5+v*.65,height:11},scene)
+ const a=MeshBuilder.CreatePlane('branch',{width:5.6+v*.81,height:11},scene)
  a.rotation.y=i*Math.PI/3;a.position.y=6.7;a.material=m;return a
  })
  const pine=Mesh.MergeMeshes(cards,true,false,undefined,false,false)!
  pine.material=m;pine.receiveShadows=true
  return pine
  })
- const trunk=MeshBuilder.CreateCylinder('bark',{diameterTop:.09,diameterBottom:.52,height:10,tessellation:5},scene)
+ const trunk=MeshBuilder.CreateCylinder('bark',{diameterTop:.09,diameterBottom:.52,height:10,tessellation:4,cap:0},scene)
  trunk.bakeTransformIntoVertices(Matrix.Translation(0,4,0));trunk.material=bark
- const rock=MeshBuilder.CreateIcoSphere('karst',{subdivisions:2,flat:true},scene)
+ const rock=MeshBuilder.CreateIcoSphere('karst',{subdivisions:1,flat:true},scene)
  rock.material=material('#938e82');rock.receiveShadows=true
  const batches:number[][]=[[],[],[],[],[]]
- for(let i=0;i<24500;i++){
+ for(let i=0;i<19400;i++){
  const x=r()*1024-512,z=r()*1024-512,y=h.at(x,z),d=Math.hypot(x,z-spawn)
- if(d<7||Math.abs(x)<13&&z>spawn&&z<spawn+55)continue
- const stone=i%10===0
- if(!stone&&(h.normal(x,z)[1]<.68||y>234||noise(x/61,z/53)<-.48||d<23&&x>0))continue
- const size=stone?.25+r()**4*3:.44+r()*.83
+ if(d<10||Math.abs(x)<13&&z>spawn&&z<spawn+55)continue
+ const stone=i%17===0;if(stone&&d>220)continue
+ if(!stone&&(h.normal(x,z)[1]<.68||y>234||noise(x/61,z/53)<-.48||d<30&&x>0))continue
+ const size=stone?.25+r()**4*3:.44+r()*1.04
  const mat=Matrix.Compose(new Vector3(size,size*(.73+r()*.55),size),Quaternion.RotationYawPitchRoll(r()*6,stone?r():0,0),new Vector3(x,y-.16,z)).asArray()
  if(stone)batches[4].push(...mat)
  else{

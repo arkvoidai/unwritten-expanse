@@ -40,13 +40,26 @@ export async function character(scene:Scene,shadow:ShadowGenerator){
  mesh.scaling.z=.74;return mesh
  }
  const coat=lathe(robe,[[.18,.335],[.25,.33],[.7,.235],[.96,.17],[1.27,.235],[1.36,.19],[1.42,.08]])
- lathe(silk,[[.205,.339],[.225,.338]])
+ const folds=coat.getVerticesData('position')!
+ for(let i=0;i<folds.length;i+=3){
+ const ripple=1+.044*Math.sin(14*Math.atan2(folds[i],folds[i+2]))
+ folds[i]*=ripple;folds[i+2]*=ripple
+ }
+ coat.setVerticesData('position',folds);coat.createNormals(false)
+ lathe(silk,[[.205,.349],[.225,.348]])
  lathe(belt,[[.92,.19],[1.02,.192]])
  lathe(lining,[[1.35,.195],[1.43,.114],[1.45,.106]])
  oval(skin,1.53,.25,.31,.255,0,.015)
  oval(hair,1.587,.276,.245,.274,0,-.02)
- oval(hair,1.703,.14,.117,.143,0,-.056)
- oval(belt,1.663,.153,.036,.158,0,-.05)
+ const straw=cloth('#b4996e')
+ const hat=lathe(straw,[[1.54,.43],[1.56,.425],[1.73,.083],[1.75,0]])
+ hat.scaling.z=1
+ lathe(belt,[[1.535,.432],[1.548,.431]]).scaling.z=1
+ for(let i=1;i<=7;i++){
+ const y=1.56+i*.02,r=.426-i*.0402
+ lathe(straw,[[y,r],[y+.004,r+.002],[y+.006,r-.013]]).scaling.z=1
+ }
+ 
  oval(hair,1.37,.18,.47,.125,0,-.125).rotation.x=.24
  for(const side of [-1,1]){
  const ribbon=oval(silk,.74,.065,.59,.038,.058*side,-.18)

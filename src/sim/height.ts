@@ -12,20 +12,20 @@ export function noise(x:number,z:number){
 }
 export const spawn=-246
 export function height(x:number,z:number){
- const u=x+46*noise(x/95,z/112),v=z+42*noise(z/135,x/140)
+ const u=x+31*noise(x/95,z/112),v=z+29*noise(z/135,x/140)
  let ridge=0,w=1
  for(let f=1/147;f<.4;f*=2.09){
  const r=(1-Math.abs(noise(u*f+71,v*f)))**2
- ridge+=w*r;w*=.51*(.55+.45*r)
+ ridge+=w*r;w*=.45*(.55+.45*r)
  }
  const side=Math.abs(u+57*Math.sin(v/85))
  const banks=smooth(clamp((side-28)/270))
- const hills=25+22*noise(u/98,v/102)+ridge*17
- const wall=banks*(95+68*ridge+75*smooth(clamp((ridge-1.02)*2.4)))
+ const hills=105*Math.exp(-(((v-230+.46*u)/104)**2))*(.58+.45*ridge)*(1-banks)+25+22*noise(u/98,v/102)+ridge*17
+ const wall=banks*(95+68*ridge+66*smooth(clamp((ridge-.94)*1.56)))
  const path=z-spawn
- const ledge=104*Math.exp(-((x/95)**2+(Math.max(0,path-8)/84)**2))
- const plateau=1-smooth(clamp((Math.hypot(x,path)-13)/92))
- return mix(hills+wall+ledge,150-.085*path+.045*x+noise(x/7,z/7)*.37,plateau)
+ const ledge=104*Math.exp(-((x/64)**2+(Math.max(0,path)/49)**2))
+ const plateau=1-smooth(clamp((Math.hypot(x,path)-4)/37))
+ return mix(hills+wall+ledge,150-.16*path-.012*Math.max(0,path)**2+.045*x+noise(x/7,z/7)*.37,plateau)
 }
 export class Heightfield{
  constructor(public data=Float32Array.from({length:513**2},(_,i)=>height((i%513)*2-512,Math.floor(i/513)*2-512))){}

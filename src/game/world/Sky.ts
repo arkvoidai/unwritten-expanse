@@ -2,13 +2,13 @@ import {Scene,MeshBuilder,ShaderMaterial,Vector3,Color3,HemisphericLight,Directi
 import {noise,clamp} from '../../sim/height'
 export function dawn(scene:Scene){
  scene.fogMode=Scene.FOGMODE_EXP2
- scene.fogColor=new Color3(.825,.85,.88)
- scene.fogDensity=.00245
+ scene.fogColor=new Color3(.765,.816,.88)
+ scene.fogDensity=.00215
  const ambient=new HemisphericLight('sky',Vector3.Up(),scene)
  ambient.diffuse=new Color3(.81,.88,1);ambient.intensity=.82
  ambient.groundColor=new Color3(.42,.43,.45)
- const sun=new DirectionalLight('east',new Vector3(.54,-.32,-.84).normalize(),scene)
- sun.diffuse=new Color3(1,.82,.61);sun.intensity=1.38;sun.shadowFrustumSize=160
+ const sun=new DirectionalLight('east',new Vector3(.42,-.27,-.89).normalize(),scene)
+ sun.diffuse=new Color3(1,.82,.61);sun.intensity=1.75;sun.shadowFrustumSize=160
  sun.shadowMinZ=1;sun.shadowMaxZ=450
  const shadow=new ShadowGenerator(1024,sun)
  shadow.usePercentageCloserFiltering=true;shadow.bias=.0002;shadow.normalBias=.035
@@ -19,9 +19,9 @@ export function dawn(scene:Scene){
  void main(){ray=position;gl_Position=worldViewProjection*vec4(position,1.);}`,
  fragmentSource:`precision highp float;varying vec3 ray;
  void main(){vec3 d=normalize(ray);float h=max(0.,d.y);
- float r=distance(d,normalize(vec3(-.46,.245,1.)));
+ float r=distance(d,normalize(vec3(-.305,.224,1.)));
  vec3 col=mix(vec3(.96,.882,.81),vec3(.31,.52,.73),1.-exp(-h*3.1));
- col+=vec3(.33,.18,.062)*exp(-r*3.)+vec3(.57,.38,.21)*exp(-r*13.);
+ col+=vec3(.27,.16,.062)*exp(-r*3.)+vec3(.34,.26,.12)*exp(-r*13.);
  col+=vec3(.5,.6,.48)*(1.-smoothstep(.022,.024,r));gl_FragColor=vec4(col,1.);}`
  },{attributes:['position'],uniforms:['worldViewProjection']})
  m.backFaceCulling=false;m.disableDepthWrite=true;sky.material=m

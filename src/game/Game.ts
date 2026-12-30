@@ -1,3 +1,5 @@
+import {contact} from './player/Contact'
+import {grass} from './world/Grass'
 import {Engine,WebGPUEngine,Scene,Vector3} from '@babylonjs/core'
 import {Heightfield} from '../sim/height'
 import {CharacterController} from '../sim/motion'
@@ -18,7 +20,7 @@ export class Game{
  try{
  if(!await WebGPUEngine.IsSupportedAsync)throw Error('adapter unavailable')
  const gpu=new WebGPUEngine(canvas,{antialias:false})
- await gpu.initAsync();engine=gpu
+ await gpu.initAsync();await gpu.prepareGlslangAndTintAsync();engine=gpu
  }catch(err){
  reason='WebGPU: '+String(err).slice(0,45)
  const fresh=canvas.cloneNode() as HTMLCanvasElement
@@ -34,6 +36,8 @@ export class Game{
  const h=this.field=await grid;worker.terminate()
  await terrain(scene,h,progress);progress(73)
  const trunks=forest(scene,h,shadow)
+ grass(scene,h)
+ const shade=contact(scene,(x,z)=>h.at(x,z))
  const animate=await character(scene,shadow)
  const p=this.player=new CharacterController((x,z)=>h.at(x,z),trunks)
  this.debug=overlay(scene,canvas,reason)
@@ -52,6 +56,7 @@ export class Game{
  }
  const model=animate(p.speed,p.air,dt)
  Vector3.LerpToRef(last,next,elapsed*60,model.position)
+ shade(model.position)
  model.rotation.y+=angle(model.rotation.y,p.heading)*(1-Math.exp(-dt*15))
  rig.update(p.ground,model.position,dt,p.heading,p.speed>3)
  sun.position.copyFrom(model.position).subtractInPlace(sun.direction.scale(200))

@@ -10,10 +10,11 @@ function layer(scene:Scene,name:string,base:number[],scale:number){
  const pixels=new Uint8ClampedArray(256*256*4)
  for(let i=0;i<65536;i++){
  const x=i%256,y=i>>8
- const n=.7+rng()*.49+.14*noise(x/5,y/5)+.15*noise(x/17,y/17)
+ const n=.62+rng()*.65+.14*noise(x/5,y/5)+.15*noise(x/17,y/17)
  pixels.set(kind==='normal'?[90+76*rng(),90+76*rng(),245,255]:[...base.map(c=>c*n),255],4*i)
  }
- return RawTexture.CreateRGBATexture(new Uint8Array(pixels.buffer),256,256,scene,true,false)
+ const tex=RawTexture.CreateRGBATexture(new Uint8Array(pixels.buffer),256,256,scene,true,false)
+ tex.wrapU=tex.wrapV=Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=4;return tex
  }
  const a=map('albedo');a.uScale=a.vScale=scale
  return [a,map('normal')]
@@ -30,7 +31,7 @@ export async function terrain(scene:Scene,h:Heightfield,progress:(n:number)=>voi
  const u=i*32+a,v=j*32+b,x=2*u-512,z=2*v-512,y=h.at(x,z),n=h.normal(x,z)
  const wet=noise(x/13,z/13),slope=1-n[1],grit=noise(x/3,z/3)
  const rock=clamp((slope-.16+grit*.075)*6+(y-210)*.007)
- const dirt=clamp((.12-wet)*1.3+grit*.42+slope*1.6)
+ const dirt=clamp((-.08-wet)*1.3+grit*.42+slope*1.6)
  mask.set([255,255*dirt,255*rock,255],4*(u+v*513))
  const shade=.89+.14*wet+.08*grit+.1*noise(x/50,z/50)
  colors.push(shade,shade,shade+rock*.06,1)
