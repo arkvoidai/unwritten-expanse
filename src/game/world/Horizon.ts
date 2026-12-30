@@ -13,7 +13,7 @@ import plan from "../../../tools/world-gen/plan.json";
 // Continuous square survey perimeter, blending to circular ranges.
 // Sample the coarse folds in the same tilted valley coordinates as world-gen.
 function summit(x: number, z: number, layer: number) {
-  const f = 1 / (650 + layer * 470);
+  const f = 1 / (980 + layer * 730);
   const u =
     (x -
       plan.valleyX +
@@ -61,19 +61,24 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
       let y = h.at(X, Z) - (k === 0 ? 170 : 0);
       if (k >= 2) {
         const crest = (k - 4) % 3 === 0;
-        const ridged = summit(x, z, Math.max(0, layer));
+        const ridged = summit(x, z, layer);
         const scale = [790, 1420, 2480, 4200, 4700][layer];
         const giant = Math.max(0, Math.cos(4 * theta + 0.7 * layer)) ** 16;
         const saddle = 1 - 0.82 * Math.max(0, -Math.cos(theta)) ** 15;
         y =
-          (0.31 + ridged * 0.64 + giant * 0.46) *
+          (0.23 + ridged * 0.66 + giant * 0.58) *
           scale *
           (crest ? 1 : 0.45) *
           saddle;
       }
       positions.push(x, y, z);
       const snow = clamp((y - 2700 + 320 * noise(x / 750, z / 740)) / 1250);
-      colors.push(0.85 + 0.15 * noise(x / 236, z / 232), snow, 0, 1);
+      // Light the coarse fold itself. Differentiating long, narrow ring
+      // triangles in screen space produces false vertical grooves.
+      const step = 145 + layer * 120;
+      const dx = summit(x - step, z, layer) - summit(x + step, z, layer);
+      const dz = summit(x, z - step, layer) - summit(x, z + step, layer);
+      colors.push(0.91 + 0.07 * noise(x / 536, z / 532), snow, dx, dz);
       if (k) {
         const p = (k - 1) * count + i,
           q = (k - 1) * count + ((i + 1) % count);
@@ -91,18 +96,18 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
     {
       vertexSource: `precision highp float;
  attribute vec3 position;attribute vec4 color;
- uniform mat4 worldViewProjection;varying vec3 vPositionW;varying vec2 shade;
- void main(){vPositionW=position;shade=color.rg;gl_Position=worldViewProjection*vec4(position,1.);}`,
+ uniform mat4 worldViewProjection;varying vec3 vPositionW;varying vec4 shade;
+ void main(){vPositionW=position;shade=color;gl_Position=worldViewProjection*vec4(position,1.);}`,
       fragmentSource: `precision highp float;
- varying vec3 vPositionW;varying vec2 shade;uniform vec4 vEyePosition,vFogInfos;uniform vec3 vFogColor;uniform vec4 direct;
+ varying vec3 vPositionW;varying vec4 shade;uniform vec4 vEyePosition,vFogInfos;uniform vec3 vFogColor;uniform vec4 direct;
  void main(){
- vec3 n=normalize(cross(dFdx(vPositionW),dFdy(vPositionW)));
- n*=sign(n.y);
+ vec3 n=normalize(vec3(shade.z,.68,shade.w));
  float sun=max(0.,dot(n,direct.xyz));
- float veins=.025*sin(vPositionW.y*.036+vPositionW.x*.012+sin(vPositionW.z*.013));
+ float veins=.009*sin(vPositionW.y*.036+vPositionW.x*.012+sin(vPositionW.z*.013));
  vec3 stone=mix(vec3(.245,.295,.351),vec3(.86,.88,.89),shade.y*smoothstep(.25,.86,n.y));
- vec4 color=vec4((stone*shade.x+veins)*(.13+direct.w*(.62+.59*sun)),1.);
+ vec4 color=vec4((stone*shade.x+veins)*(.13+direct.w*(.71+.39*sun)),1.);
  #define FOG
+ #define OUTER_RANGES
  ${air}
  gl_FragColor=color;}`,
     },

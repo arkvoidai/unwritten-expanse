@@ -155,6 +155,6 @@ test("approach Cloud Gate, survey both skylines and sprint into the rim", async 
   expect(walk.furthest).toBeGreaterThan(walk.start + 1);
   expect(walk.furthest).toBeLessThan(1981);
   expect(walk.slid).toBe(true);
-  await capture("rim", [walk.x, walk.y + 2, walk.z, 0.69, -0.33, 8]);
+  await capture("rim", [walk.x, walk.y + 2, walk.z, -0.85, -0.11, 8]);
   expect(errors).toEqual([]);
 });
