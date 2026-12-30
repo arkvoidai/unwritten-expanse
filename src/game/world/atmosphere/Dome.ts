@@ -1,7 +1,6 @@
 import { MeshBuilder, Scene, ShaderMaterial, Vector3 } from "@babylonjs/core";
 import type { AtmosphereState } from "./AtmosphereState";
-const fragmentSource = `precision highp float;
-varying vec3 ray;
+export const skyCode = `
 uniform vec3 solar,lunar,transmission,horizon,weather,phaseLight;
 uniform float clockAngle;
 float hash(vec2 v){
@@ -16,8 +15,7 @@ float stars(vec2 p){
  vec2 c=fract(p)-.19-.62*vec2(hash(id+11.),hash(id+23.));
  return smoothstep(.943,1.,m)*exp(-dot(c,c)*112.);
 }
-void main(){
- vec3 d=normalize(ray);float h=max(0.,d.y),mu=clamp(dot(d,solar),-1.,1.);
+vec3 skyRadiance(vec3 d){float h=max(0.,d.y),mu=clamp(dot(d,solar),-1.,1.);
  float day=phaseLight.x,night=1.-day,cloud=weather.y;
  // Optical depth of an exponential atmosphere, with a curved horizon cap.
  float path=1./sqrt(h*h+.003);
@@ -58,8 +56,12 @@ void main(){
  sky+=(beyond+.105*exp(-length(d-lunar)*12.))*night*(1.-cloud)*smoothstep(.0,.15,h);
  }
  sky+=(hash(gl_FragCoord.xy)-.5)/255.;
- gl_FragColor=vec4(sky,1.);
+return sky;
 }`;
+const fragmentSource = `precision highp float;
+varying vec3 ray;
+${skyCode}
+void main(){gl_FragColor=vec4(skyRadiance(normalize(ray)),1.);}`;
 export function dome(scene: Scene, state: AtmosphereState) {
   const sky = MeshBuilder.CreateSphere(
     "sky",
@@ -93,6 +95,9 @@ export function dome(scene: Scene, state: AtmosphereState) {
   material.backFaceCulling = false;
   material.disableDepthWrite = true;
   sky.material = material;
+  bindSky(material, state);
+}
+export function bindSky(material: ShaderMaterial, state: AtmosphereState) {
   const sun = new Vector3(),
     moon = new Vector3(),
     light = new Vector3(),

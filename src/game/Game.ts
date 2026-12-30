@@ -1,3 +1,6 @@
+import { Water } from "../sim/water";
+import { bake } from "./world/water/Surface";
+import { reach } from "./world/water/Reach";
 import { Grove } from "../sim/ecology";
 import { AtmosphereState } from "./world/atmosphere/AtmosphereState";
 import { M } from "./config/movement";
@@ -31,6 +34,8 @@ export class Game {
   rig!: CameraRig;
   player!: CharacterController;
   field!: Heightfield;
+  water!: Water;
+  waters!: ReturnType<typeof reach>;
   vegetation!: Awaited<ReturnType<typeof forest>>;
   updateTerrain!: (x: number, z: number) => void;
   debug!: ReturnType<typeof overlay>;
@@ -41,7 +46,9 @@ export class Game {
       new URL("./world/grid.worker.ts", import.meta.url),
       { type: "module" },
     );
-    const grid = new Promise<Survey & Grove>((resolve, reject) => {
+    const grid = new Promise<
+      Survey & Grove & { channel: Uint8Array; hydro: Uint8Array }
+    >((resolve, reject) => {
       worker.onmessage = (e) => resolve(e.data);
       worker.onerror = reject;
     });
@@ -83,6 +90,11 @@ export class Game {
     const survey = await grid;
     const h = (this.field = new Heightfield(survey.data, survey.maps));
     worker.terminate();
+    this.water = h.water = new Water(
+      JSON.parse(new TextDecoder().decode(survey.channel)),
+      (x, z) => h.at(x, z),
+    );
+    bake(scene, survey.hydro, this.lighting.phone);
     const updateGround = (this.updateTerrain = await terrain(
       scene,
       h,
@@ -98,11 +110,19 @@ export class Game {
       this.atmosphere,
       this.lighting.phone,
     ));
+    this.waters = reach(
+      scene,
+      h,
+      this.water,
+      this.atmosphere,
+      this.lighting.phone,
+    );
     const shade = contact(scene, (x, z) => h.at(x, z));
     const animate = await character(scene, shadow);
     const p = (this.player = new CharacterController(
       (x, z) => h.at(x, z),
       vegetation.space,
+      this.water,
     ));
     this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow);
     const input = new Input(canvas, this.debug.toggle);
@@ -133,8 +153,9 @@ export class Game {
         next.set(p.x, p.y, p.z);
         elapsed -= 1 / 60;
       }
-      const model = animate(p.speed, p.air, dt);
+      const model = animate(p.speed, p.air, dt, p.immersion, p.wet);
       Vector3.LerpToRef(last, next, elapsed * 60, model.position);
+      model.position.y -= p.immersion;
       updateGround(model.position.x, model.position.z);
       vegetation.update(model.position, dt);
       shade(model.position);
@@ -151,6 +172,7 @@ export class Game {
         .subtractInPlace(sun.direction.scale(200));
       if (this.ready && !document.hidden)
         this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
+      this.waters.update(p, dt);
       scene.render();
       if (!this.ready && scene.isReady()) {
         this.loadMs = performance.now();

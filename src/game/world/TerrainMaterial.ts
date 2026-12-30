@@ -102,10 +102,16 @@ export async function stoneAndGrass(
     false,
     Texture.BILINEAR_SAMPLINGMODE,
   );
+  scene.metadata.relief = heights;
   m.AddUniform("rangeMap", "sampler2D", heights).AddUniform(
     "ridgeSun",
     "vec3",
     scene.metadata.horizonSun,
+  );
+  m.AddUniform("hydro", "sampler2D", scene.metadata.hydro).AddUniform(
+    "waterClock",
+    "vec2",
+    scene.metadata.waterClock,
   );
   const [albedo, detail] = await atlas(scene);
   const map = (d: Uint8Array) =>
@@ -171,6 +177,16 @@ export async function stoneAndGrass(
  float canopy=texture2D(rangeMap,(P.xz+2052.)/4096.).b;
  land*=mix(vec3(1.),vec3(.79,.84,.91),smoothstep(.52,.94,canopy));
  land*=1.-.39*occlusion*smoothstep(.0,.14,ridgeSun.y)*(1.-smoothstep(.42,.65,ridgeSun.y));
+ if(max(abs(P.x),abs(P.z))<254.){
+ vec4 shore=texture2D(hydro,(P.xz+257.)/512.);
+ float sand=tileAt(P.xz*1.34,vec2(1.,0.)).r;
+ land=mix(land,vec3(.265,.248,.202)*(.62+1.15*sand)+.12*rock,shore.a);
+ if(waterClock.y>.5&&shore.r>.01&&length(P-vEyePosition.xyz)<38.){
+ vec2 q=P.xz*5.+2.*sin(P.zx*3.+waterClock.x);
+ float caustic=pow(max(0.,1.-abs(sin(q.x)+sin(q.y))),7.);
+ land+=caustic*.18*exp(-shore.r*4.);
+ }
+ }
  baseColor.rgb=mix(land,vec3(.85,.87,.89),climate.b*.78);
  vec2 duv=mix(uv,vec2(P.x+P.z,P.y)*.32,step(.5,bare));
  vec2 quadrant=vec2(step(.5,max(dirt,talus)),step(.5,max(bare,talus)));
