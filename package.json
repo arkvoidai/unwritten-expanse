@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "pnpm world:gen && vite",
+    "build": "pnpm world:gen && tsc --noEmit && vite build",
     "test": "vitest run src",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.56.2",

@@ -1,0 +1,22 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
+import {generate} from './generate.mjs'
+const p=JSON.parse(readFileSync('tools/world-gen/plan.json'))
+const n=2048,start=performance.now()
+let last=start
+function log(stage){const t=performance.now();console.log(stage,Math.round(t-last),'ms');last=t}
+const {q,names,maps,rivers}=generate(n,p,log)
+log('derive')
+const path='public/world/'
+mkdirSync(path,{recursive:true})
+const save=(file,data)=>writeFileSync(path+file,data)
+const delta=new Uint8Array(q.length*2)
+for(let i=0;i<q.length;i++){
+ const d=q[i]-(i%n?q[i-1]:0)
+ delta[i]=d;delta[i+q.length]=d>>8
+}
+for(const [file,data] of [['height',delta],['masks',Buffer.concat(maps)],['rivers',JSON.stringify(rivers)]]){
+ const packed=gzipSync(data,{level:6});save(file+'.bin',packed);console.log(file,packed.length)
+}
+save('manifest.json',JSON.stringify({n,spacing:2,scale:64,seed:p.seed,names,lines:rivers.length,min:q.reduce((a,b)=>Math.min(a,b))/64,max:q.reduce((a,b)=>Math.max(a,b))/64}))
+log('pack');console.log('total ms',Math.round(performance.now()-start))

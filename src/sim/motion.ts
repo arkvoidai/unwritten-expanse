@@ -129,8 +129,8 @@ export class CharacterController {
     const n = Math.max(1, Math.ceil((this.speed * dt) / M.substep));
     let floor = this.y;
     for (let j = 0; j < n; j++) {
-      const a = clamp(this.x + (this.vx * dt) / n, -509, 509),
-        b = clamp(this.z + (this.vz * dt) / n, -509, 509);
+      const a = clamp(this.x + (this.vx * dt) / n, -2044, 2044),
+        b = clamp(this.z + (this.vz * dt) / n, -2044, 2044);
       if (this.floor(a, this.z) <= this.y + M.step + 1e-6) this.x = a;
       if (this.floor(this.x, b) <= this.y + M.step + 1e-6) this.z = b;
       floor = this.floor(this.x, this.z);
