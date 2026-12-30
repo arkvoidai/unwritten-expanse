@@ -1,3 +1,4 @@
+import type { Water } from "./water";
 import { height, clamp } from "./relief";
 export * from "./relief";
 export type Survey = {
@@ -34,6 +35,7 @@ export function decode(delta: Uint8Array, maps: Uint8Array, n: number): Survey {
   return { data, maps, surface, climate };
 }
 export class Heightfield {
+  water?: Water;
   readonly n: number;
   constructor(
     public data: Float32Array = Float32Array.from(

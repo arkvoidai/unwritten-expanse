@@ -35,6 +35,7 @@ export class Ring {
       const d = Math.sqrt((x - this.x * step) ** 2 + (z - this.z * step) ** 2);
       if (
         d > 28 ||
+        (h.water && h.water.bankDistance(x, z) < 2) ||
         (Math.abs(z - spawn) < 75 &&
           Math.abs(x - 2 * Math.sin(z / 6)) < 1 + t * 0.98) ||
         h.slope(x, z) > 0.61

@@ -1,3 +1,4 @@
+import { Water, dry } from "./water";
 import { clamp, spawn } from "./height";
 import { Space } from "./space";
 import { M } from "../game/config/movement";
@@ -32,7 +33,14 @@ export class CharacterController {
   speed = 0;
   heading = 0;
   facing = 0;
-  state: "grounded" | "airborne" | "sliding" | "landing" = "grounded";
+  wet = 0;
+  dive = 0;
+  immersion = 0;
+  stamina = 1;
+  private sample = dry();
+  state:
+    "swimming" | "wading" | "grounded" | "airborne" | "sliding" | "landing" =
+    "grounded";
   get air() {
     return this.state === "airborne";
   }
@@ -45,6 +53,7 @@ export class CharacterController {
   constructor(
     public ground: Ground,
     public space = new Space(),
+    public water?: Water,
   ) {
     this.y = ground(this.x, this.z);
   }
@@ -69,17 +78,40 @@ export class CharacterController {
       x = this.x,
       z = this.z,
       h = g(x, z);
+    const w = this.water?.sample(x, z, this.sample);
+    const inWater = w?.isWater && this.y <= w.surfaceY + 0.05;
+    const swimming = this.state === "swimming";
+    const swim = !!(
+      inWater &&
+      w.type !== "fall" &&
+      w.depth > (swimming ? 0.92 : 1.22)
+    );
+    this.wet = inWater ? 1 : Math.max(0, this.wet - dt / 6);
+    this.stamina = clamp(this.stamina + dt * (swim ? -0.015 : 0.14));
+    if (swimming && !swim) {
+      this.y = h;
+      this.vy = 0;
+      this.state = "grounded";
+      this.dive = 0;
+    }
+    if (swim) {
+      this.state = "swimming";
+      this.grace = this.queued = this.vy = 0;
+    }
+    this.immersion += clamp((swim ? 1.26 : 0) - this.immersion, -0.12, 0.12);
     let gx = g(x + 0.5, z) - g(x - 0.5, z),
       gz = g(x, z + 0.5) - g(x, z - 0.5);
     const slope = Math.sqrt(gx * gx + gz * gz);
     this.recovery = Math.max(0, this.recovery - dt);
-    if (!this.air) {
+    if (!this.air && !swim) {
       this.state =
-        slope > Math.tan((M.slope * Math.PI) / 180)
-          ? "sliding"
-          : this.recovery
-            ? "landing"
-            : "grounded";
+        inWater && w.depth > 0.045
+          ? "wading"
+          : slope > Math.tan((M.slope * Math.PI) / 180)
+            ? "sliding"
+            : this.recovery
+              ? "landing"
+              : "grounded";
       this.grace = this.state === "sliding" ? 0 : M.coyote;
     }
     if (this.queued > 0 && this.grace > 0) {
@@ -91,17 +123,26 @@ export class CharacterController {
     }
     if (this.air) this.grace -= dt;
     const len = Math.sqrt(i.a * i.a + i.b * i.b),
-      speed = (i.sprint ? M.sprint : M.run) / Math.max(1, len);
+      speed =
+        (swim
+          ? 3.55
+          : (i.sprint ? M.sprint : M.run) *
+            (this.state === "wading" ? 0.58 : 1)) / Math.max(1, len);
     const s = Math.sin(yaw),
       c = Math.cos(yaw);
     let dx = (i.a * c + i.b * s) * speed,
       dz = (i.b * c - i.a * s) * speed;
+    if (inWater && (swim || this.state === "wading")) {
+      const drift = w.flowSpeed * (swim ? 0.72 : Math.min(0.37, w.depth * 0.4));
+      dx += w.flowDir.x * drift;
+      dz += w.flowDir.z * drift;
+    }
     if (len) this.heading = Math.atan2(dx, dz);
     this.facing +=
       angle(this.facing, this.heading) *
       (1 - Math.exp((-Math.LN10 * dt) / M.turnTime));
     // In a symmetric trough choose the free tangent, breaking ties toward +Z.
-    if (!this.air && len) {
+    if (!this.air && !swim && len) {
       if (Math.min(g(x + 0.45, z), g(x - 0.45, z)) > h + 0.5) {
         dz = Math.sign(dz || 1) * Math.max(1, Math.abs(dz));
         dx = 0;
@@ -126,6 +167,28 @@ export class CharacterController {
       this.vz -= k * gz;
     }
     this.speed = Math.sqrt(this.vx ** 2 + this.vz ** 2);
+    if (swim) {
+      const a = x + dt * this.vx,
+        b = z + dt * this.vz;
+      if (
+        !this.space.queryCapsule(a, this.y - 1, b, M.radius, M.height) &&
+        g(a, b) <= this.y + M.step
+      ) {
+        this.x = a;
+        this.z = b;
+      }
+      const next = this.water!.sample(this.x, this.z, this.sample);
+      const target =
+        i.sprint && !i.held ? Math.min(3, Math.max(0, next.depth - 1.4)) : 0;
+      this.dive += clamp(
+        target - this.dive,
+        -dt * (i.held ? 4 : 1.6),
+        dt * 1.5,
+      );
+      this.dive = Math.min(this.dive, Math.max(0, next.depth - 1.12));
+      this.y = next.isWater ? next.surfaceY - this.dive : g(this.x, this.z);
+      return;
+    }
     const n = Math.max(1, Math.ceil((this.speed * dt) / M.substep));
     let floor = this.y;
     for (let j = 0; j < n; j++) {

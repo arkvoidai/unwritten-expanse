@@ -1,3 +1,4 @@
+import type { Water } from "./water";
 import { Heightfield, clamp, noise, random, spawn } from "./height";
 export const species = [
   "veilFir",
@@ -56,7 +57,12 @@ export function treeType(h: Heightfield, x: number, z: number, ticket: number) {
   return noise(z / 36 + 9, x / 42) + wet * 0.45 > 0.14 ? 0 : 1;
 }
 // One world-wide rejection grid also resolves conflicts across tile seams.
-export function populate(h: Heightfield, seed = 7543, attempts = 620): Grove {
+export function populate(
+  h: Heightfield,
+  seed = 7543,
+  attempts = 620,
+  water?: Water,
+): Grove {
   const offsets = new Uint32Array(1025),
     r = random(seed);
   const grid = new Int32Array(1024 * 1024).fill(-1),
@@ -127,6 +133,22 @@ export function populate(h: Heightfield, seed = 7543, attempts = 620): Grove {
     }
   }
   offsets[1024] = rows.length / stride;
+  // Compact each tile after sampling so exclusion never advances the RNG.
+  if (water) {
+    let count = 0;
+    for (let t = 0; t < 1024; t++) {
+      const start = offsets[t];
+      offsets[t] = count;
+      for (let j = start; j < offsets[t + 1]; j++) {
+        const i = j * stride;
+        if (water.bankDistance(rows[i], rows[i + 2]) < 4) continue;
+        for (let k = 0; k < stride; k++) rows[count * stride + k] = rows[i + k];
+        count++;
+      }
+    }
+    offsets[1024] = count;
+    rows.length = count * stride;
+  }
   return { plants: new Float32Array(rows), offsets };
 }
 export function lod(d: number, previous: number, radii: number[], margin = 2) {

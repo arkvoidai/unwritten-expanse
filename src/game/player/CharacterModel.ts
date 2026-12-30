@@ -228,13 +228,19 @@ export async function character(scene: Scene, shadow: ShadowGenerator) {
     return { s, arm, leg };
   });
   let t = 0;
-  return (speed: number, air: boolean, dt: number) => {
+  const dryColor = robe.diffuseColor.clone();
+  return (speed: number, air: boolean, dt: number, immersion = 0, wet = 0) => {
+    dryColor.scaleToRef(1 - 0.32 * wet, robe.diffuseColor);
+    body.rotation.x = immersion * 0.27;
     t += dt * (speed ? 6 + speed * 0.97 : 2);
     const swing = air ? 0.48 : Math.sin(t) * Math.min(0.74, speed * 0.14);
     body.position.y = 0.007 * Math.sin(t);
     coat.scaling.z = 0.74 + Math.abs(swing) * 0.53;
     for (const { s, arm, leg } of limbs) {
-      arm.rotation.x = 0.096 + s * (swing * 0.82 + 0.045 * Math.cos(t));
+      arm.rotation.x =
+        immersion * (0.68 + 0.33 * Math.cos(t)) +
+        0.096 +
+        s * (swing * 0.82 + 0.045 * Math.cos(t));
       leg.rotation.x = -s * swing;
     }
     return root;

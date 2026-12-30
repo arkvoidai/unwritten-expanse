@@ -51,7 +51,7 @@ export class CameraRig {
       v = clamp(player.speed / M.sprint);
     this.shift += (M.shoulder + M.shift * v - this.shift) * k;
     this.camera.fov += (M.fov + v * v * M.widen - this.camera.fov) * k;
-    const target = p.y + M.eye;
+    const target = p.y + M.eye + player.immersion * 0.36;
     this.eye = isNaN(this.eye)
       ? target
       : this.eye + (target - this.eye) * (1 - Math.exp(-dt * M.follow));

@@ -1,6 +1,7 @@
+import { channel, carve, hydroMap } from "./channel.mjs";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { generate } from "./generate.mjs";
+import { generate, derive } from "./generate.mjs";
 const p = JSON.parse(readFileSync("tools/world-gen/plan.json"));
 const n = 2048,
   start = performance.now();
@@ -10,7 +11,12 @@ function log(stage) {
   console.log(stage, Math.round(t - last), "ms");
   last = t;
 }
-const { q, names, maps, rivers } = generate(n, p, log);
+const original = generate(n, p, log);
+const { q } = original;
+const stations = channel(q, n, original.flow, original.rivers);
+carve(q, n, stations);
+const { names, maps, rivers } = derive(q, n);
+const hydro = hydroMap(q, n, stations);
 log("derive");
 const path = "public/world/";
 mkdirSync(path, { recursive: true });
@@ -23,6 +29,8 @@ for (let i = 0; i < q.length; i++) {
 }
 for (const [file, data] of [
   ["height", delta],
+  ["channel", JSON.stringify(stations)],
+  ["water", hydro],
   ["masks", Buffer.concat(maps)],
   ["rivers", JSON.stringify(rivers)],
 ]) {
