@@ -17,7 +17,7 @@ export class CameraRig {
   constructor(scene: Scene) {
     this.camera = new FreeCamera("orbit", Vector3.Zero(), scene);
     this.camera.minZ = 0.06;
-    this.camera.maxZ = 1800;
+    this.camera.maxZ = 6800;
     this.camera.fov = M.fov;
   }
   look(i: Intent) {

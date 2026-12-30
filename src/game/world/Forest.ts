@@ -103,9 +103,9 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
   rock.material = material("#938e82");
   rock.receiveShadows = true;
   const batches: number[][] = [[], [], [], [], []];
-  for (let i = 0; i < 19400; i++) {
-    const x = r() * 1024 - 512,
-      z = r() * 1024 - 512,
+  for (let i = 0; i < 52000; i++) {
+    const x = (r()-.5)*(i<19400?1024:4096),
+      z = (r()-.5)*(i<19400?1024:4096),
       y = h.at(x, z),
       d = Math.hypot(x, z - spawn);
     if (d < 10 || (Math.abs(x) < 13 && z > spawn && z < spawn + 55)) continue;
@@ -114,8 +114,8 @@ export function forest(scene: Scene, h: Heightfield, shadow: ShadowGenerator) {
     if (
       !stone &&
       (h.normal(x, z)[1] < 0.68 ||
-        y > 234 ||
-        noise(x / 61, z / 53) < -0.48 ||
+        h.forest(x,z)<.27 || h.moisture(x,z)<.09 ||
+        noise(x / 61, z / 53) < -0.54 ||
         (d < 30 && x > 0))
     )
       continue;

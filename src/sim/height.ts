@@ -19,7 +19,7 @@ export function decode(delta:Uint8Array,maps:Uint8Array,n:number):Survey{
 }
 export class Heightfield{
  readonly n:number
- constructor(public data=Float32Array.from({length:513**2},(_,i)=>height((i%513)*2-512,Math.floor(i/513)*2-512)),public maps=new Uint8Array()){
+ constructor(public data:Float32Array=Float32Array.from({length:513**2},(_,i)=>height((i%513)*2-512,Math.floor(i/513)*2-512)),public maps:Uint8Array=new Uint8Array()){
  this.n=Math.sqrt(data.length)
  }
  private sample(d:Float32Array|Uint8Array,x:number,z:number,layer:number){
