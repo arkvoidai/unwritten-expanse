@@ -17,7 +17,7 @@ test("approach Cloud Gate, survey both skylines and sprint into the rim", async 
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text().slice(-360));
   });
-  await page.addInitScript(()=>localStorage.setItem("reach-tier","medium"));
+  await page.addInitScript(() => localStorage.setItem("reach-tier", "medium"));
   await page.goto("/");
   await page.waitForFunction(() => window.game?.ready, null, {
     timeout: 90000,
