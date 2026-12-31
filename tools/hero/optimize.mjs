@@ -1,7 +1,9 @@
+import { splitSkins } from "./split.mjs";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRTextureBasisu } from "@gltf-transform/extensions";
 import {
   dedup,
+  prune,
   meshopt,
   listTextureSlots,
   getBounds,
@@ -75,7 +77,11 @@ for (const a of root.listAnimations())
     a.addSampler(s);
     c.setSampler(s);
   }
-await doc.transform(dedup());
+splitSkins(doc);
+await doc.transform(
+  prune({ keepLeaves: true, keepSolidTextures: true, keepAttributes: true }),
+  dedup(),
+);
 const temp = mkdtempSync(join(tmpdir(), "hemp-"));
 try {
   const basis = join(temp, "basisu"),

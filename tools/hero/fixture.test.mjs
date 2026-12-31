@@ -35,7 +35,42 @@ it("round trips the skin and two tracks through meshopt", async () => {
     expect(json.skins[0].joints).toHaveLength(2);
     expect(json.animations).toHaveLength(2);
     expect(json.extensionsUsed).toContain("EXT_meshopt_compression");
+    if (process.platform === "linux" && process.arch === "x64")
+      expect(json.extensionsUsed).toContain("KHR_texture_basisu");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }, 20000);
+import { Document } from "@gltf-transform/core";
+import { splitSkins } from "./split.mjs";
+it("splits a 51-joint skin on triangle boundaries and remaps local indices", () => {
+  const d = new Document(),
+    skin = d.createSkin(),
+    p = d.createPrimitive(),
+    b = d.createBuffer();
+  const root = d
+    .createNode()
+    .setSkin(skin)
+    .setMesh(d.createMesh().addPrimitive(p));
+  d.createScene().addChild(root);
+  const data = [];
+  for (let i = 0; i < 51; i++) {
+    skin.addJoint(d.createNode(String(i)));
+    data.push(i, 0, 0, 0);
+  }
+  for (const [k, t, a] of [
+    ["POSITION", "VEC3", new Float32Array(153)],
+    ["JOINTS_0", "VEC4", new Uint8Array(data)],
+    ["WEIGHTS_0", "VEC4", Float32Array.from(data, (_, i) => +(i % 4 === 0))],
+  ])
+    p.setAttribute(k, d.createAccessor().setBuffer(b).setType(t).setArray(a));
+  splitSkins(d);
+  expect(
+    root.listChildren().map((n) => n.getSkin().listJoints().length),
+  ).toEqual([48, 3]);
+  const last = root.listChildren()[1];
+  expect(last.getSkin().listJoints()[0].getName()).toBe("48");
+  expect([
+    ...last.getMesh().listPrimitives()[0].getAttribute("JOINTS_0").getArray(),
+  ]).toEqual([0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
+});
