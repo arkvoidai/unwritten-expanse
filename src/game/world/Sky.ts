@@ -1,3 +1,4 @@
+import { guardSoftShadows } from "./atmosphere/ShadowShaders";
 import {
   Scene,
   MeshBuilder,
@@ -17,6 +18,7 @@ import { AtmosphereState } from "./atmosphere/AtmosphereState";
 import { installAerial } from "./atmosphere/Aerial";
 import { dome } from "./atmosphere/Dome";
 export function dawn(scene: Scene, state: AtmosphereState) {
+  guardSoftShadows();
   installAerial();
   scene.fogMode = Scene.FOGMODE_EXP2;
   const ambient = new HemisphericLight("sky", Vector3.Up(), scene);
