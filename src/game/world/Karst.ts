@@ -73,6 +73,7 @@ function limestone(scene: Scene, phone: boolean) {
     .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .AddUniform("karstGrain", "sampler2D", tex)
     .AddUniform("snowLine", "float", 850).Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  vec3 p=vPositionW+mapOrigin;
  vec3 w=pow(abs(normalW),vec3(4.));w/=max(.001,dot(w,vec3(1.)));
  vec2 drift=vec2(.043,.008);
@@ -126,7 +127,9 @@ function cards(scene: Scene) {
   m.transparencyMode = Material.MATERIAL_ALPHATEST;
   m.specularColor = Color3.Black();
   m.backFaceCulling = false;
-  m.Fragment_Custom_Diffuse(`
+  m.AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
+    .Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  if(baseColor.a<.74)discard;
  normalW=normalize(baseColor.rgb*2.-1.);
  baseColor.rgb=mix(vec3(.53,.52,.5),vec3(.295,.341,.224),smoothstep(.42,.95,normalW.y))*baseColor.a;`);

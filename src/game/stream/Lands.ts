@@ -73,6 +73,7 @@ export class Lands implements Client {
  vec3 uplandSample(vec2 uv,vec2 cell){
  return textureGrad(groundTiles,(cell+.007+.986*fract(uv))*.5,dFdx(uv)*.493,dFdy(uv)*.493).rgb;
  }`).Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  vec3 stonePoint=vPositionW+mapOrigin;
  float range=length(vPositionW);
  vec3 weight=pow(abs(normalW),vec3(4.));

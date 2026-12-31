@@ -145,6 +145,7 @@ export async function stoneAndGrass(
  vec3 tileAt(vec2 uv,vec2 cell){
  return textureGrad(groundTiles,(cell+.007+.986*fract(uv))*.5,dFdx(uv)*.493,dFdy(uv)*.493).rgb;
  }`).Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  vec3 P=vPositionW+mapOrigin;
  vec2 mapUV=(P.xz+2049.)/4096.;
  vec4 field=texture2D(surveyMap,mapUV);

@@ -55,6 +55,7 @@ export async function leaves(scene: Scene, state: AtmosphereState) {
  `,
     )
     .Fragment_Definitions("varying vec4 foliage;").Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
  if(grain>foliage.x||grain<foliage.y||baseColor.a<.27+.2*grain)discard;
  baseColor.rgb/=max(.32,baseColor.a);
