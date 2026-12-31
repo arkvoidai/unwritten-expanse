@@ -91,6 +91,7 @@ export class Input {
       } catch {}
     };
     window.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement && e.code !== "F1") return;
       ui.hidden = true;
       if (e.code === "F1") {
         e.preventDefault();

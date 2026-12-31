@@ -121,9 +121,9 @@ export function dawn(scene: Scene, state: AtmosphereState) {
       scene,
       {
         vertexSource: `precision highp float;
- attribute vec3 position;uniform mat4 worldViewProjection,world;
+ attribute vec3 position;uniform mat4 worldViewProjection,world;uniform vec3 mapOrigin;
  varying vec3 atPoint;
- void main(){atPoint=(world*vec4(position,1.)).xyz;gl_Position=worldViewProjection*vec4(position,1.);}`,
+ void main(){atPoint=mapOrigin+(world*vec4(position,1.)).xyz;gl_Position=worldViewProjection*vec4(position,1.);}`,
         fragmentSource: `precision highp float;
  varying vec3 atPoint;uniform vec2 extent,drift;uniform vec3 hue;
  uniform sampler2D veil,opaque;
@@ -143,12 +143,21 @@ export function dawn(scene: Scene, state: AtmosphereState) {
       },
       {
         attributes: ["position"],
-        uniforms: ["worldViewProjection", "world", "extent", "drift", "hue"],
+        uniforms: [
+          "worldViewProjection",
+          "world",
+          "mapOrigin",
+          "extent",
+          "drift",
+          "hue",
+        ],
         samplers: ["veil", "opaque"],
         needAlphaBlending: true,
       },
     );
-    m.setTexture("veil", clouds).setTexture("opaque", depth);
+    m.setVector3("mapOrigin", scene.activeCamera!.position)
+      .setTexture("veil", clouds)
+      .setTexture("opaque", depth);
     m.backFaceCulling = false;
     m.disableDepthWrite = true;
     clouds.wrapU = clouds.wrapV = Texture.WRAP_ADDRESSMODE;

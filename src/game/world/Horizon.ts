@@ -40,7 +40,7 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
     colors: number[] = [];
   const count = 1024;
   const ranges = [
-    0, 0, 2440, 3150, 4050, 5100, 6400, 8300, 10000, 13000, 16700, 21000, 27200,
+    0, 0, 4680, 5630, 6550, 7220, 7770, 8300, 10000, 13000, 16700, 21000, 27200,
     34400, 40000,
   ];
   for (let k = 0; k < ranges.length; k++)
@@ -50,10 +50,10 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
       const a = [1, -t, -1, t][side],
         b = [t, 1, -t, -1][side],
         l = Math.hypot(a, b);
-      const X = 2048 * a,
-        Z = 2048 * b;
+      const X = 4096 * a,
+        Z = 4096 * b;
       const radius = ranges[k],
-        s = clamp((radius - 2048) / 1400);
+        s = clamp((radius - 4096) / 2600);
       const x = k < 2 ? X : a * radius * (1 - s + s / l),
         z = k < 2 ? Z : b * radius * (1 - s + s / l);
       const theta = Math.atan2(x, z);
@@ -131,7 +131,7 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
     const c = scene.activeCamera!.position,
       s = state.current;
     if (scene.fogDensity < 0.02) {
-      const edge = clamp((Math.max(Math.abs(c.x), Math.abs(c.z)) - 1580) / 385);
+      const edge = clamp((Math.max(Math.abs(c.x), Math.abs(c.z)) - 3610) / 428);
       scene.fogDensity = s.fog * (1 + 6.5 * edge * edge);
     }
     m.setVector4("vEyePosition", eye.set(c.x, c.y, c.z, 1))
