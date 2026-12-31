@@ -102,3 +102,18 @@ it("covers the entire world with balanced, continuous LOD edges", () => {
     expect(hits).toBeGreaterThan(10);
   }
 });
+
+import { expand } from "../../src/sim/survey";
+it("restores all seven layers exactly from folded elevations and drainage counts", () => {
+  const size = n * n,
+    folds = new Uint8Array(size * 2),
+    counts = new Uint8Array(size * 4);
+  const delta = (i) => a.q[i] - (i % n ? a.q[i - 1] : 0);
+  for (let i = 0; i < size; i++) {
+    const d = delta(i) - (i < n ? 0 : delta(i - n));
+    folds[i] = d;
+    folds[i + size] = d >> 8;
+    for (let j = 0; j < 4; j++) counts[i + j * size] = a.flow[i] >>> (8 * j);
+  }
+  expect(Buffer.concat(a.maps).equals(expand(folds, counts, n))).toBe(true);
+});
