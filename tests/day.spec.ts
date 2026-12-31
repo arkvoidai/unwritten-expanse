@@ -47,6 +47,11 @@ for (const phone of [true, false])
           console.log(m.text().slice(0, 450));
         }
       });
+      // Exercise both water and shadow pipelines even when the CI GPU is software-only.
+      await page.addInitScript(
+        (tier) => localStorage.setItem("reach-tier", tier),
+        phone ? "medium" : "ultra",
+      );
       await page.goto("/");
       await page.waitForFunction(() => window.game?.ready, null, {
         timeout: 90000,
