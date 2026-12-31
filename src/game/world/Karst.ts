@@ -1,6 +1,7 @@
 import { slicer } from "../slice";
 import {
   Color3,
+  AbstractMesh,
   LoadAssetContainerAsync,
   Material,
   Mesh,
@@ -14,7 +15,8 @@ import {
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { Heightfield, random, noise, clamp } from "../../sim/height";
 import { Grove, tile, stride } from "../../sim/ecology";
-import { Space } from "../../sim/space";
+import { cellId } from "../../sim/reach";
+import { Space, type Solid } from "../../sim/space";
 
 type Mark = {
   name: string;
@@ -68,9 +70,11 @@ function limestone(scene: Scene, phone: boolean) {
       );
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   m
+    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .AddUniform("karstGrain", "sampler2D", tex)
     .AddUniform("snowLine", "float", 850).Fragment_Custom_Diffuse(`
- vec3 p=vPositionW;
+ #define REACH_RELATIVE
+ vec3 p=vPositionW+mapOrigin;
  vec3 w=pow(abs(normalW),vec3(4.));w/=max(.001,dot(w,vec3(1.)));
  vec2 drift=vec2(.043,.008);
  vec3 grainX=texture2D(karstGrain,p.zy*drift).rgb;
@@ -123,7 +127,9 @@ function cards(scene: Scene) {
   m.transparencyMode = Material.MATERIAL_ALPHATEST;
   m.specularColor = Color3.Black();
   m.backFaceCulling = false;
-  m.Fragment_Custom_Diffuse(`
+  m.AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
+    .Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  if(baseColor.a<.74)discard;
  normalW=normalize(baseColor.rgb*2.-1.);
  baseColor.rgb=mix(vec3(.53,.52,.5),vec3(.295,.341,.224),smoothstep(.42,.95,normalW.y))*baseColor.a;`);
@@ -147,6 +153,7 @@ export async function karst(
     contact = new Uint8Array(512 * 512);
   scene.metadata.contactRock = contact;
   scene.metadata.rockSpace = space;
+  const proxies = new Map<number, Solid[]>();
   const stone = limestone(scene, phone),
     distant = cards(scene);
   const ledges = Array.from({ length: 1024 }, () => [] as number[]);
@@ -169,7 +176,7 @@ export async function karst(
     x: number;
     y: number;
     z: number;
-    levels: Mesh[];
+    levels: AbstractMesh[];
     id: number;
     radius: number;
     rise: number;
@@ -268,8 +275,8 @@ export async function karst(
         rise = radius * (0.8 + r() * 1.2);
       }
       const y = h.at(x, z) - (small ? 0.21 * rise : 0);
-      const levels = copy
-        ? meshes.map((m) => m.clone(mark.name + "-" + copy, null, true))
+      const levels: AbstractMesh[] = copy
+        ? meshes.map((m) => m.createInstance(mark.name + "-" + copy))
         : meshes.slice();
       for (const m of levels) {
         m.position.set(x, y, z);
@@ -290,7 +297,10 @@ export async function karst(
       }
       objects.push({ x, y, z, levels, id, radius, rise, choice: -1, view: -1 });
       for (const [a, b, c, d, e, f] of mark.boxes) {
-        space.addCollider({
+        const id = cellId(x, z);
+        const list = proxies.get(id) ?? [];
+        proxies.set(id, list);
+        list.push({
           kind: "box",
           x: x + (a + b) * radius * 0.5,
           z: z + (e + f) * radius * 0.5,
@@ -339,7 +349,7 @@ export async function karst(
     cursor += extra.length;
   });
   offsets[1024] = cursor / stride;
-  scene.onBeforeRenderObservable.add(() => {
+  function refresh() {
     const eye = scene.activeCamera!.position;
     for (const o of objects) {
       const { x, y, z, levels, id, radius, rise } = o;
@@ -370,7 +380,7 @@ export async function karst(
         o.choice = level;
       }
       if (level !== 3 || small) continue;
-      const plane = levels[3],
+      const plane = levels[3] as Mesh,
         yaw = Math.atan2(dx, dz),
         a = (Math.round((yaw * 4) / Math.PI) * Math.PI) / 4;
       const top = dy > distance * 1.4,
@@ -394,6 +404,9 @@ export async function karst(
         plane.setVerticesData("uv", [u, v, u + w, v, u + w, v + q, u, v + q]);
       }
     }
+  }
+  scene.onBeforeRenderObservable.add(() => {
+    if (!scene.metadata.scheduled) refresh();
   });
-  return { objects, space, grove: { plants, offsets } };
+  return { refresh, proxies, objects, space, grove: { plants, offsets } };
 }

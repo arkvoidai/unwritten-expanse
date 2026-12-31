@@ -1,3 +1,5 @@
+import { StreamingManager } from "../sim/stream";
+import { Lands } from "./stream/Lands";
 import { device } from "./config/device";
 import { lifecycle, record, restart, restore, session } from "./lifecycle";
 import { horizon } from "./world/Horizon";
@@ -36,6 +38,16 @@ export class Game {
   hero!: ReturnType<typeof character>;
   paused = document.hidden;
   ready = false;
+  stream!: StreamingManager;
+  fast = false;
+  teleport: (x: number, z: number) => void = () => {};
+  streamAt!: (
+    x: number,
+    z: number,
+    vx: number,
+    vz: number,
+    yaw: number,
+  ) => void;
   loadMs = 0;
   rig!: CameraRig;
   player!: CharacterController;
@@ -59,7 +71,10 @@ export class Game {
     try {
       if (session("retry") === "1" || !(await WebGPUEngine.IsSupportedAsync))
         throw Error("adapter unavailable");
-      const gpu = new WebGPUEngine(canvas, { antialias: false });
+      const gpu = new WebGPUEngine(canvas, {
+        useLargeWorldRendering: true,
+        antialias: false,
+      });
       await Promise.race([
         gpu.initAsync().then(() => gpu.prepareGlslangAndTintAsync()),
         new Promise((_, reject) =>
@@ -74,6 +89,7 @@ export class Game {
       canvas = fresh;
       engine = new Engine(canvas, !matchMedia("(pointer:coarse)").matches, {
         stencil: true,
+        useLargeWorldRendering: true,
       });
     }
     const quality = device(engine);
@@ -93,6 +109,8 @@ export class Game {
     scene.metadata.times = Reflect.get(survey, "times");
     const h = (this.field = new Heightfield(survey.data, survey.maps));
 
+    h.cells = Reflect.get(survey, "cells");
+    h.outer = Reflect.get(survey, "outer");
     this.water = h.water = new Water(
       JSON.parse(new TextDecoder().decode(survey.channel)),
       (x, z) => h.at(x, z),
@@ -140,6 +158,62 @@ export class Game {
     restore(p);
     rig.yaw = p.heading;
     updateGround(p.x, p.z);
+    const lands = new Lands(
+      scene,
+      h.outer!,
+      vegetation.space,
+      vegetation.foliage.m,
+      this.rocks.proxies,
+    );
+    await lands.far();
+    const manager =
+      (this.stream =
+      scene.metadata.stream =
+        new StreamingManager(h.cells!, lands, this.lighting.phone ? 2 : 4));
+    const q = manager.queue;
+    const waterNodes = this.waters.meshes.map((mesh) => ({
+      mesh,
+      centre: mesh.getBoundingInfo().boundingBox.centerWorld.clone(),
+    }));
+    let riverX = Infinity,
+      riverZ = Infinity;
+    const origin = manager.origin;
+    origin.subscribe((x, z) => {
+      scene.metadata.gridOrigin = [x, z];
+    });
+    this.streamAt = (x, z, vx, vz, yaw) => {
+      manager.frame(x, z, vx, vz, yaw, () => {
+        lands.setIndoor(manager.indoor);
+        q.add("terrain", "terrain", x, z, () => {
+          const end = performance.now() + 0.3;
+          do {
+            const bytes = updateGround.advance(x, z);
+            manager.terrainBusy = bytes >= 0;
+            if (bytes < 0) break;
+            manager.uploaded += bytes;
+          } while (performance.now() < end);
+        });
+        q.add("worker", "load", x, z, () => lands.workers.step());
+        q.add("canopy", "trees", x, z, () => vegetation.tick(x, z));
+        q.add("karst", "rocks", x, z, () => this.rocks.refresh());
+        q.add("river", "water", x, z, () => {
+          if (Math.hypot(riverX - x, riverZ - z) < 64) return;
+          riverX = x;
+          riverZ = z;
+          for (const { mesh, centre } of waterNodes) {
+            const d = Math.hypot(centre.x - x, centre.z - z);
+            if (d < 1500) mesh.setEnabled(true);
+            else if (d > 1760) mesh.setEnabled(false);
+          }
+        });
+      });
+    };
+    // Warm the spawn collision ring before accepting movement.
+    do {
+      this.streamAt(p.x, p.z, 0, 0, rig.yaw);
+      if ([...manager.live].every((t) => t.stage === "active")) break;
+      await new Promise<void>((r) => setTimeout(r, 1));
+    } while (true);
     this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow, p);
     const input = new Input(canvas, this.debug.toggle);
     let elapsed = 0,
@@ -149,6 +223,28 @@ export class Game {
     const last = new Vector3(p.x, p.y, p.z),
       next = last.clone();
 
+    const safe = last.clone();
+    this.teleport = (x, z) => {
+      if (!Number.isFinite(x + z) || Math.max(Math.abs(x), Math.abs(z)) > 4039)
+        return;
+      p.x = x;
+      p.z = z;
+      p.y = h.at(x, z);
+      p.peak = p.y;
+      p.immersion = p.dive = p.speed = p.vx = p.vy = p.vz = 0;
+      p.state = "grounded";
+      rig.eye = NaN;
+      last.set(x, p.y, z);
+      next.copyFrom(last);
+      safe.copyFrom(last);
+    };
+    scene.metadata.travel = {
+      jump: this.teleport,
+      toggle: () => (this.fast = !this.fast),
+    };
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "F8" && !e.repeat) this.fast = !this.fast;
+    });
     let resumed = true;
     lifecycle((hidden) => {
       this.paused = hidden;
@@ -180,7 +276,27 @@ export class Game {
           rig.look(intent);
           if (!wasMoving || previousLook !== rig.lastLook) steer = rig.yaw;
           previousLook = rig.lastLook;
-          p.step(intent, steer);
+          if (this.fast) {
+            const dx =
+                intent.a * Math.cos(rig.yaw) + intent.b * Math.sin(rig.yaw),
+              dz = intent.b * Math.cos(rig.yaw) - intent.a * Math.sin(rig.yaw);
+            const scale = 60 / Math.max(1, Math.hypot(dx, dz));
+            p.vx = scale * dx;
+            p.vz = scale * dz;
+            p.x = Math.max(-4039, Math.min(4039, p.x + p.vx / 60));
+            p.z = Math.max(-4039, Math.min(4039, p.z + p.vz / 60));
+            p.y = h.at(p.x, p.z) + 10;
+            p.vy = 0;
+            p.state = "airborne";
+            p.peak = p.y;
+          } else p.step(intent, steer);
+          if (
+            !Number.isFinite(p.x + p.y + p.z) ||
+            p.y < h.at(p.x, p.z) - 2 ||
+            Math.max(Math.abs(p.x), Math.abs(p.z)) > 4050
+          )
+            this.teleport(safe.x, safe.z);
+          else if (p.state === "grounded") safe.set(p.x, p.y, p.z);
           if (p.jumped || p.landed)
             navigator.vibrate?.(p.jumped ? 12 : Math.min(42, 9 + p.landed * 8));
           if (p.landed > M.hardFall) rig.impact = M.shake;
@@ -197,13 +313,15 @@ export class Game {
         rig.update(p, model.position, dt, input.intent.b > 0.55);
       } else this.debug.flight.step(rig.camera, h);
       const focus = flying ? rig.camera.position : hero.root.position;
-      updateGround(focus.x, focus.z);
-      vegetation.update(focus, dt);
+      vegetation.update(focus, dt, false);
+      this.streamAt(focus.x, focus.z, p.vx, p.vz, rig.yaw);
       sun.position.copyFrom(focus).subtractInPlace(sun.direction.scale(200));
       if (this.ready && !document.hidden)
         this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
       this.waters.update(p, dt);
+      scene.metadata.scheduled = true;
       scene.render();
+      scene.metadata.scheduled = false;
       scene.metadata.first ??= performance.now();
       if (!this.ready) progress(96);
       if (!this.ready && scene.isReady()) {

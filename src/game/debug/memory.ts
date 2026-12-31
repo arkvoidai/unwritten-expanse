@@ -18,6 +18,11 @@ export function textureBytes(t: {
       (t.type === 1 ? 16 : t.type === 2 ? 8 : 4),
   );
 }
+// Partial writes change Babylon's retained CPU view without resizing GPU storage.
+const reserved = new WeakMap<object, number>();
+export function reserve(buffer: object, bytes: number) {
+  reserved.set(buffer, bytes);
+}
 export function memory(s: Scene) {
   const buffers = new Set<object>();
   let geometry = 0,
@@ -30,7 +35,10 @@ export function memory(s: Scene) {
         const data = b.getData();
         geometry += Array.isArray(data)
           ? data.length * 4
-          : (data?.byteLength ?? b.getBuffer()?.capacity ?? 0);
+          : (reserved.get(b) ??
+            data?.byteLength ??
+            b.getBuffer()?.capacity ??
+            0);
       }
     }
     geometry += 4 * (g.getIndices()?.length ?? 0);
@@ -43,7 +51,10 @@ export function memory(s: Scene) {
         const data = b.getData();
         geometry += Array.isArray(data)
           ? data.length * 4
-          : (data?.byteLength ?? b.getBuffer()?.capacity ?? 0);
+          : (reserved.get(b) ??
+            data?.byteLength ??
+            b.getBuffer()?.capacity ??
+            0);
       }
     }
   for (const sk of s.skeletons) animation += sk.bones.length * 64 * 6;

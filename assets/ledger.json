@@ -262,5 +262,27 @@
     ],
     "budgetClass": "world",
     "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-reach",
+    "path": "public/world/reach.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
   }
 ]

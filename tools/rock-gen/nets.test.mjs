@@ -86,13 +86,14 @@ it("glides against the long face of a generated wall and resists the outer edge"
     expect(p.z).toBeLessThan(-0.24);
   }
   expect(p.x).toBeGreaterThan(15);
-  p.x = 1920;
+  p.x = 3980;
   i.b = 0;
   for (let j = 0; j < 1600; j++) p.step(i);
-  expect(p.x).toBeLessThan(2000);
+  expect(p.x).toBeGreaterThan(4000);
+  expect(p.x).toBeLessThan(4041);
   i.a = -1;
   for (let j = 0; j < 900; j++) p.step(i);
-  expect(p.x).toBeLessThan(1900);
+  expect(p.x).toBeLessThan(3950);
 });
 
 it("leaves a traversable arch opening between two solid abutments", () => {

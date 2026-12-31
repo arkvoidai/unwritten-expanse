@@ -21,6 +21,7 @@ export async function leaves(scene: Scene, state: AtmosphereState) {
   });
   m
     .AddAttribute("plantInfo")
+    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .AddUniform("breeze", "vec3", wind)
     .AddUniform("season", "vec3", season)
     .AddUniform("sunRay", "vec4", light)
@@ -37,13 +38,13 @@ export async function leaves(scene: Scene, state: AtmosphereState) {
       `
  vec3 root=finalWorld[3].xyz;
  float h=max(0.,worldPos.y-root.y);
- float phase=dot(root.xz,vec2(.47,.61))+breeze.y;
+ float phase=dot(root.xz+mapOrigin.xz,vec2(.47,.61))+breeze.y;
  float gust=.6*sin(phase)+.42*sin(phase*.39+breeze.y);
  float blade=step(11.5,plantInfo.w);
  float leaf=step(.02,uv.x)*step(.13,uv.x+1.-uv.y);
  worldPos.xz+=breeze.xz*(gust*(.0021*h*h+.07*blade*color.a)+leaf*.031*color.a*sin(phase*4.+position.x*3.));
  if(blade>.5){
- vec2 shove=repel(worldPos.xyz,actor0)+repel(worldPos.xyz,actor1)+repel(worldPos.xyz,actor2)+repel(worldPos.xyz,actor3);
+ vec2 shove=repel(worldPos.xyz+mapOrigin,actor0)+repel(worldPos.xyz+mapOrigin,actor1)+repel(worldPos.xyz+mapOrigin,actor2)+repel(worldPos.xyz+mapOrigin,actor3);
  worldPos.xz+=shove*color.a;worldPos.y-=length(shove)*color.a*.31;
  }
  float d=length(root.xz-vEyePosition.xz);
@@ -54,6 +55,7 @@ export async function leaves(scene: Scene, state: AtmosphereState) {
  `,
     )
     .Fragment_Definitions("varying vec4 foliage;").Fragment_Custom_Diffuse(`
+ #define REACH_RELATIVE
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
  if(grain>foliage.x||grain<foliage.y||baseColor.a<.27+.2*grain)discard;
  baseColor.rgb/=max(.32,baseColor.a);

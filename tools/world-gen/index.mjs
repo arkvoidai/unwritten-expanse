@@ -1,3 +1,4 @@
+import {extend} from "./reach.mjs"
 import { channel, carve, hydroMap } from "./channel.mjs";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -55,11 +56,13 @@ for (const [file, data] of [
   save(file + ".bin", packed);
   console.log(file, packed.length);
 }
+const reach=extend(p,stations,save);log("outer regions");
 save(
   "manifest.json",
   JSON.stringify({
     n,
     spacing: 2,
+    reach,
     scale: 64,
     seed: p.seed,
     names,

@@ -138,8 +138,8 @@ export class CharacterController {
       dz += w.flowDir.z * drift;
     }
     // Only resist outward travel. Turning back always gives full control.
-    if (x * dx > 0) dx *= clamp((1980 - Math.abs(x)) / 55);
-    if (z * dz > 0) dz *= clamp((1980 - Math.abs(z)) / 55);
+    if (x * dx > 0) dx *= clamp((4040 - Math.abs(x)) / 55);
+    if (z * dz > 0) dz *= clamp((4040 - Math.abs(z)) / 55);
     if (len) this.heading = Math.atan2(dx, dz);
     this.facing +=
       angle(this.facing, this.heading) *
@@ -195,8 +195,8 @@ export class CharacterController {
     const n = Math.max(1, Math.ceil((this.speed * dt) / M.substep));
     let floor = this.y;
     for (let j = 0; j < n; j++) {
-      const a = clamp(this.x + (this.vx * dt) / n, -2044, 2044),
-        b = clamp(this.z + (this.vz * dt) / n, -2044, 2044);
+      const a = clamp(this.x + (this.vx * dt) / n, -4040, 4040),
+        b = clamp(this.z + (this.vz * dt) / n, -4040, 4040);
       if (this.floor(a, this.z) <= this.y + M.step + 1e-6) this.x = a;
       if (this.floor(this.x, b) <= this.y + M.step + 1e-6) this.z = b;
       floor = this.floor(this.x, this.z);

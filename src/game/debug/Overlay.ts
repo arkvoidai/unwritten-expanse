@@ -1,3 +1,4 @@
+import type { StreamingManager } from "../../sim/stream";
 import { Flight } from "./Flight";
 import { log, restart } from "../lifecycle";
 import { storage } from "../config/storage";
@@ -60,6 +61,47 @@ export function overlay(
   rights.style.whiteSpace = "pre-wrap";
   rights.style.overflowWrap = "anywhere";
   panel.append(credits, rights);
+  const stream: StreamingManager = scene.metadata.stream;
+  const grid = document.createElement("canvas");
+  grid.width = grid.height = 128;
+  grid.setAttribute("aria-label", "Streaming cells");
+  grid.style.display = "block";
+  grid.style.width = grid.style.height = "128px";
+  const map = grid.getContext("2d")!;
+  const colors = {
+    requested: "#c9a17f",
+    "loaded-data": "#beb788",
+    built: "#aed0cc",
+    active: "#87ae86",
+    unloading: "#896b64",
+    unloaded: "#384343",
+  };
+  const fields = ["X", "Z"].map((axis, i) => {
+    const f = document.createElement("input");
+    f.type = "number";
+    f.min = "-4039";
+    f.max = "4039";
+    f.value = String(Math.round(i ? player.z : player.x));
+    f.style.width = "5em";
+    f.setAttribute("aria-label", "Teleport " + axis);
+    return f;
+  });
+  const jump = document.createElement("button"),
+    fast = document.createElement("button");
+  jump.textContent = "Teleport";
+  fast.textContent = "Flight · 60 m/s";
+  jump.onclick = () => {
+    if (fields.every((f) => f.value && f.reportValidity()))
+      scene.metadata.travel.jump(
+        fields[0].valueAsNumber,
+        fields[1].valueAsNumber,
+      );
+  };
+  fast.onclick = () =>
+    (fast.textContent = scene.metadata.travel.toggle()
+      ? "End flight"
+      : "Flight · 60 m/s");
+  panel.append(grid, "X ", fields[0], " Z ", fields[1], jump, fast);
   credits.onclick = async () => {
     rights.hidden = !rights.hidden;
     if (!rights.hidden && !rights.textContent)
@@ -124,6 +166,14 @@ export function overlay(
     pause.textContent = clock.scale ? "Pause" : "Resume";
     const mins = Math.floor(clock.time * 60);
     const v = scene.metadata.vegetation;
+    map.fillStyle = colors.unloaded;
+    map.fillRect(0, 0, 128, 128);
+    for (const { cell, stage } of stream.live) {
+      map.fillStyle = colors[stage];
+      map.fillRect((cell.id % 32) * 4, (cell.id >> 5) * 4, 3, 3);
+    }
+    map.fillStyle = "#fff";
+    map.fillRect(63 + player.x / 64, 63 + player.z / 64, 3, 3);
     out.textContent = [
       Math.floor(mins / 60) +
         ":" +
@@ -162,6 +212,31 @@ export function overlay(
         Math.round(scene.metadata.ready || 0) +
         " ms",
       flight.result,
+      "XZ " +
+        Math.round(player.x) +
+        " " +
+        Math.round(player.z) +
+        " · origin " +
+        stream.origin.x +
+        " " +
+        stream.origin.z,
+      stream.live.size +
+        " cells · queue " +
+        stream.queue.jobs.size +
+        " peak " +
+        stream.queue.peak,
+      stream.ms.toFixed(2) +
+        " ms · 10s worst " +
+        stream.worst.toFixed(2) +
+        " · over " +
+        stream.overruns,
+      (stream.bytes / 1048576).toFixed(2) +
+        " MiB live · " +
+        Math.round(stream.rate / 1024) +
+        " KiB/s",
+      ...Object.entries(stream.queue.cost).map(
+        ([key, n]) => key + " " + n.toFixed(2) + " ms",
+      ),
       ...log,
       scene.metadata.textureFallback ? "Vertex fallback" : "",
     ]

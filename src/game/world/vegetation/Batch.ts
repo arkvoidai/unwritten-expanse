@@ -5,6 +5,7 @@ import {
   Material,
   LoadAssetContainerAsync,
 } from "@babylonjs/core";
+import { reserve } from "../../debug/memory";
 import { Shape } from "../../../sim/botany";
 export async function replacements(scene: Scene) {
   const meshes = new Map<string, Mesh>();
@@ -59,6 +60,14 @@ export class Batch {
     this.info = new Float32Array(cap * 4);
     mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);
     mesh.thinInstanceSetBuffer("plantInfo", this.info, 4, false);
+    reserve(
+      mesh.getVertexBuffer("world0")!.getWrapperBuffer(),
+      this.matrices.byteLength,
+    );
+    reserve(
+      mesh.getVertexBuffer("plantInfo")!.getWrapperBuffer(),
+      this.info.byteLength,
+    );
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.isPickable = false;
     mesh.receiveShadows = true;
@@ -112,8 +121,8 @@ export class Batch {
     m.setEnabled(this.count > 0);
     m.thinInstanceCount = this.count;
     if (this.count) {
-      m.thinInstanceBufferUpdated("matrix");
-      m.thinInstanceBufferUpdated("plantInfo");
+      m.thinInstancePartialBufferUpdate("matrix", this.count, 0);
+      m.thinInstancePartialBufferUpdate("plantInfo", this.count, 0);
     }
   }
 }

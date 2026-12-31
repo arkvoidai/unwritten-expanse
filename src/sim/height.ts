@@ -1,3 +1,11 @@
+import {
+  type Cell,
+  exclusion,
+  cellId,
+  sample,
+  region,
+  regions,
+} from "./reach.ts";
 import type { Water } from "./water";
 import { height, clamp } from "./relief";
 export * from "./relief";
@@ -35,7 +43,12 @@ export function decode(delta: Uint8Array, maps: Uint8Array, n: number): Survey {
   return { data, maps, surface, climate };
 }
 export class Heightfield {
+  cells?: Cell[];
+  excluded(x: number, z: number) {
+    return this.cells && exclusion(this.cells[cellId(x, z)], x, z);
+  }
   water?: Water;
+  outer?: Uint16Array;
   readonly n: number;
   constructor(
     public data: Float32Array = Float32Array.from(
@@ -67,9 +80,27 @@ export class Heightfield {
     );
   }
   at(x: number, z: number) {
+    if (this.outer) {
+      const d = Math.max(Math.abs(x), Math.abs(z));
+      if (d >= 2048) return sample(this.outer, x, z);
+      if (d > 1590) {
+        const t = (d - 1590) / 458;
+        return (
+          this.sample(this.data, x, z, 0) * (1 - t * t * (3 - 2 * t)) +
+          sample(this.outer, x, z) * t * t * (3 - 2 * t)
+        );
+      }
+    }
     return this.sample(this.data, x, z, 0);
   }
   mask(layer: number, x: number, z: number) {
+    if (this.outer && Math.max(Math.abs(x), Math.abs(z)) > 1590) {
+      const r = regions[region(x, z)];
+      if (layer === 3 || layer === 6) return r[3];
+      if (layer === 2) return 0;
+      const ny = this.normal(x, z)[1];
+      return layer === 0 ? (Math.acos(ny) * 2) / Math.PI : 1 - ny;
+    }
     return this.maps.length ? this.sample(this.maps, x, z, layer) / 255 : 0;
   }
   slope(x: number, z: number) {

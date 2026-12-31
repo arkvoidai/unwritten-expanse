@@ -6,14 +6,19 @@ export const air = `
 vec3 airPath=vPositionW-vEyePosition.xyz;
 float airRange=max(.001,length(airPath));
 float airDepth=airRange*vFogInfos.w;
-float valley=exp(-max(0.,vPositionW.y-54.)*.011);
-float high=exp(-max(0.,vPositionW.y-150.)*.0009);
+#ifdef REACH_RELATIVE
+float airAltitude=vPositionW.y+mapOrigin.y;
+#else
+float airAltitude=vPositionW.y;
+#endif
+float valley=exp(-max(0.,airAltitude-54.)*.011);
+float high=exp(-max(0.,airAltitude-150.)*.0009);
 float optical=airDepth*(.43+.50*airDepth)*high+valley*airDepth*.87;
 // Along high sightlines most of the path lies above valley aerosols.
 float column=(.62+.60*log(1.+airRange*.00096))*vFogInfos.w*1000.;
-float slopeDepth=mix(optical,column,smoothstep(820.,2070.,airRange)*smoothstep(96.,510.,vPositionW.y));
+float slopeDepth=mix(optical,column,smoothstep(820.,2070.,airRange)*smoothstep(96.,510.,airAltitude));
 #ifdef OUTER_RANGES
-float tau=mix(slopeDepth,column+.44*exp(-max(0.,vPositionW.y)*.0013),smoothstep(1600.,3100.,airRange));
+float tau=mix(slopeDepth,column+.44*exp(-max(0.,airAltitude)*.0013),smoothstep(1600.,3100.,airRange));
 #else
 float tau=slopeDepth;
 #endif

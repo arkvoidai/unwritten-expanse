@@ -34,10 +34,11 @@ class Patch {
     mesh.receiveShadows = true;
     mesh.freezeWorldMatrix();
   }
-  fill(h: Heightfield, t: Tile) {
+  *fill(h: Heightfield, t: Tile) {
     const { p, m, mesh } = this,
       s = t.w / N;
-    for (let j = 0; j <= N; j++)
+    for (let j = 0; j <= N; j++) {
+      if (j > 0 && j % 12 === 0) yield 0;
       for (let i = 0; i <= N; i++) {
         const x = t.x + i * s,
           z = t.z + j * s,
@@ -49,6 +50,7 @@ class Patch {
         m[2 * k] = s === 16 ? y : parentY(h, x, z, i, j, s, y);
         m[2 * k + 1] = t.w;
       }
+    }
     for (let i = 0; i < rim.length; i++) {
       const k = grid + i,
         a = rim[i];
@@ -77,7 +79,7 @@ export async function terrain(
     pool: Patch[] = [];
   let lastX = Infinity,
     lastZ = Infinity;
-  function update(x: number, z: number) {
+  function* swap(x: number, z: number) {
     focus.set(x, z);
     // All split planes are multiples of 32 m. Revisit at plane crossings.
     const a = Math.floor(x / N),
@@ -87,22 +89,50 @@ export async function terrain(
     lastZ = b;
     // Use the interior to disambiguate a spawn exactly on a split plane.
     const tiles = selectTiles((a + 0.5) * N, (b + 0.5) * N, factor);
+    const pending = new Map<number, Patch>();
+    for (const [key, t] of tiles) {
+      if (active.has(key)) continue;
+      const patch = pool.pop() ?? new Patch(scene);
+      patch.mesh.material = material;
+      patch.mesh.setEnabled(false);
+      yield* patch.fill(h, t);
+      patch.mesh.setEnabled(false);
+      pending.set(key, patch);
+      yield patch.p.byteLength + patch.m.byteLength;
+    }
+    // Keep old LOD coverage intact until all its replacements are uploaded.
     for (const [key, p] of active)
       if (!tiles.has(key)) {
         active.delete(key);
         p.mesh.setEnabled(false);
         pool.push(p);
       }
-    while (pool.length > 24 + tiles.size - active.size)
+    for (const [key, p] of pending) {
+      active.set(key, p);
+      p.mesh.setEnabled(true);
+    }
+    while (pool.length > 36) {
       pool.pop()!.mesh.dispose();
-    for (const [key, t] of tiles)
-      if (!active.has(key)) {
-        const patch = pool.pop() ?? new Patch(scene);
-        patch.mesh.material = material;
-        patch.fill(h, t);
-        active.set(key, patch);
-      }
+      yield 0;
+    }
+  }
+  let pending: ReturnType<typeof swap> | undefined;
+  function advance(x: number, z: number) {
+    focus.set(x, z);
+    if (!pending && Math.floor(x / N) === lastX && Math.floor(z / N) === lastZ)
+      return -1;
+    pending ??= swap(x, z);
+    const out = pending.next();
+    if (out.done) {
+      pending = undefined;
+      return 0;
+    }
+    return out.value;
+  }
+  // Explicit camera cuts in rendering tests can drain the same queue.
+  function update(x: number, z: number) {
+    while (advance(x, z) >= 0) {}
   }
   update(0, spawn);
-  return update;
+  return Object.assign(update, { advance });
 }

@@ -118,6 +118,7 @@ export async function stoneAndGrass(
     scene.metadata.waterClock,
   );
   const [albedo, detail] = await atlas(scene);
+  scene.metadata.groundAtlas = albedo;
   const map = (d: Uint8Array) =>
     RawTexture.CreateRGBATexture(
       d,
@@ -129,6 +130,7 @@ export async function stoneAndGrass(
       Texture.TRILINEAR_SAMPLINGMODE,
     );
   m
+    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .AddUniform("surveyMap", "sampler2D", map(s.surface))
     .AddUniform("climateMap", "sampler2D", map(s.climate))
     .AddUniform("groundTiles", "sampler2D", albedo)
@@ -143,13 +145,19 @@ export async function stoneAndGrass(
  vec3 tileAt(vec2 uv,vec2 cell){
  return textureGrad(groundTiles,(cell+.007+.986*fract(uv))*.5,dFdx(uv)*.493,dFdy(uv)*.493).rgb;
  }`).Fragment_Custom_Diffuse(`
- vec3 P=vPositionW;
+ #define REACH_RELATIVE
+ vec3 P=vPositionW+mapOrigin;
  vec2 mapUV=(P.xz+2049.)/4096.;
  vec4 field=texture2D(surveyMap,mapUV);
  vec4 climate=texture2D(climateMap,mapUV);
  vec2 hg=(field.xy*255.-128.)/127.;
  vec3 N=normalize(vec3(hg.x,sqrt(max(.001,1.-dot(hg,hg))),hg.y));
  float farMix=smoothstep(18.,110.,length(P.xz-focusXZ));
+ float rim=smoothstep(1590.,2030.,max(abs(P.x),abs(P.z)));
+ vec3 face=normalize(cross(dFdy(P),dFdx(P)));
+ N=normalize(mix(N,face*sign(face.y),rim));
+ field.b=mix(field.b,1.-smoothstep(.35,.88,N.y),rim);
+ climate.r=mix(climate.r,.52,rim);
  vec3 weights=pow(abs(N),vec3(4.));weights/=dot(weights,vec3(1.));
  vec2 uv=P.xz*.58;
  vec3 macroTint=tileAt(P.xz*.012,vec2(0.));
@@ -187,7 +195,7 @@ export async function stoneAndGrass(
  vec4 shore=texture2D(hydro,(P.xz+257.)/512.);
  float sand=tileAt(P.xz*1.34,vec2(1.,0.)).r;
  land=mix(land,vec3(.265,.248,.202)*(.62+1.15*sand)+.12*rock,shore.a);
- if(waterClock.y>.5&&shore.r>.01&&length(P-vEyePosition.xyz)<38.){
+ if(waterClock.y>.5&&shore.r>.01&&length(vPositionW-vEyePosition.xyz)<38.){
  vec2 q=P.xz*5.+2.*sin(P.zx*3.+waterClock.x);
  float caustic=pow(max(0.,1.-abs(sin(q.x)+sin(q.y))),7.);
  land+=caustic*.18*exp(-shore.r*4.);

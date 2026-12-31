@@ -167,7 +167,7 @@ export async function forest(
     const dx = ((t % 32) - 16) * 128 + 64 - x,
       dz = ((t >> 5) - 16) * 128 + 64 - z;
     const distance = Math.sqrt(dx * dx + dz * dz);
-    if (!far && !solids.sync(t, distance < 245)) {
+    if (!far && !solids.sync(t, distance < 380)) {
       index--;
       return;
     }
@@ -267,6 +267,8 @@ export async function forest(
     const old = mesh.isEnabled() ? mesh.thinInstanceCount : 0;
     if (old || b.count) b.publish();
     else mesh.thinInstanceCount = 0;
+    if (b.count && scene.metadata.stream)
+      scene.metadata.stream.uploaded += b.count * 80;
     const change = mesh.thinInstanceCount - old;
     stats.triangles += (change * mesh.getTotalIndices()) / 3;
     stats.instances += change;
@@ -318,8 +320,16 @@ export async function forest(
       }
     }
   }
+  const all = near.concat(distant, blades);
+  let indoor = false;
   let group = 0;
   function tick(X: number, Z: number) {
+    if (indoor !== !!scene.metadata.stream?.indoor) {
+      indoor = !indoor;
+      for (const batch of all)
+        batch.mesh.setEnabled(!indoor && batch.count > 0);
+    }
+    if (indoor) return;
     if (!stage && adapt.group !== group) {
       group = adapt.group;
       fx = gx = Infinity;
@@ -331,7 +341,7 @@ export async function forest(
       else if ((X - fx) ** 2 + (Z - fz) ** 2 > 1024) begin(2, X, Z);
       else if ((X - gx) ** 2 + (Z - gz) ** 2 > 2.25) begin(3, X, Z);
     }
-    while (stage && performance.now() - start < 0.52) slice();
+    while (stage && performance.now() - start < 0.36) slice();
     stats.busy =
       !!stage ||
       (X - nx) ** 2 + (Z - nz) ** 2 > 16 ||
@@ -351,10 +361,10 @@ export async function forest(
   fx = Infinity;
   stats.busy = true;
   stats.peak = 0;
-  function update(pos: Vector3, dt: number) {
+  function update(pos: Vector3, dt: number, stream = true) {
     foliage.wind.y += dt * 1.72;
     foliage.pushers[0].copyFrom(pos);
-    tick(pos.x, pos.z);
+    if (stream) tick(pos.x, pos.z);
   }
   scene.metadata.vegetation = stats;
   return { space: solids.space, stats, data, foliage, tick, update };
