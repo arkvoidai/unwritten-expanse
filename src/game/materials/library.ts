@@ -165,7 +165,13 @@ export function bind(m: CustomMaterial, extra = "", after = "") {
  return a.y>max(a.x,a.z)?P.xz:(a.x>a.z?P.zy:P.xy);
  }
  vec2 warpUV(vec2 uv){
- return uv+.065*sin(uv.yx*.71+sin(uv*.42))+.041*sin(uv*1.69);
+ vec2 p=uv*.31,i=floor(p),t=fract(p);
+ t=t*t*(3.-2.*t);
+ vec2 h00=fract((i.xy+i.yx*5.73)*vec2(.837,.619));
+ vec2 a=h00+t.x*(fract(h00+vec2(.837,.619*5.73))-h00);
+ vec2 h01=fract(h00+vec2(.837*5.73,.619));
+ vec2 b=mix(h01,fract(h01+vec2(.837,.619*5.73)),t.x);
+ return uv+.52*mix(a,b,t.y)+.065*sin(uv.yx*.71+sin(uv*.42))+.041*sin(uv*1.69);
  }
  vec2 carve(vec2 uv,float id,vec3 N,vec3 V,float d,float strength){
  ${

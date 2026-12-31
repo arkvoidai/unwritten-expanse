@@ -96,7 +96,12 @@ export function wayside(
       0.24 + 0.09 * Math.sin(5 * i),
       -0.39,
     );
-    stone.scaling.set(0.92, 1.23, 0.56);
+    stone.scaling.set(
+      0.74 + 0.27 * Math.sin(i * 3.8),
+      0.87 + 0.34 * Math.cos(i * 2.1),
+      0.58,
+    );
+    stone.rotation.z = i * 1.41;
   }
   const post = add(
     MeshBuilder.CreateCylinder(
@@ -124,9 +129,10 @@ export function wayside(
  float idWS=floor(baseColor.r*16.+.5);
  vec2 reachRM=vec2(.8,0.);
  vec2 uvWS=projectRock(posWS,normalW)/max(.2,4.*baseColor.g);
- if(idWS==4.)uvWS=vec2(atan(normalW.x,normalW.z)*.31831,posWS.y*.79);
+ if(idWS==4.)uvWS=vec2(atan(normalW.x,-normalW.z)*.31831,posWS.y*.79);
+ if(idWS==11.||idWS==2.)uvWS=(posWS.xy+vec2(.41,.54)*posWS.z)*1.07;
  if(idWS==7.&&posWS.y>${(y + 2.21).toFixed(3)})uvWS=uvWS.yx;
- if(idWS==2.)uvWS*=2.2;
+
  uvWS=carve(uvWS,idWS,normalW,viewDirectionW,length(vPositionW),.013);
  float porous=baseColor.b;
  baseColor.rgb=hueAt(uvWS,idWS);
@@ -137,6 +143,7 @@ export function wayside(
   wall.material = m;
   wall.hasVertexAlpha = false;
   wall.receiveShadows = true;
+  wall.addLODLevel(160, null);
   shadow.addShadowCaster(wall);
   colliders.push({
     kind: "box",
@@ -176,7 +183,7 @@ export function wayside(
       Math.sin(i) * 0.61,
       -1,
       0.31,
-      0.47 + 0.22 * Math.sin(i * 4),
+      0.38 + 0.22 * Math.sin(i * 4.6),
       2,
     );
   }
@@ -213,7 +220,7 @@ function leafMaterial(scene: Scene) {
  vec4 maskWS=texture2D(diffuseSampler,(originWS+.5+localWS*(widthWS-1.))/sizeWS);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
  if(maskWS.a<.47+.06*grain||smoothstep(28.,48.,length(vPositionW-vEyePosition.xyz))>grain)discard;
- baseColor.rgb=mix(maskWS.rgb*(1.-.22*weatherWS.x),vec3(.85),weatherWS.y*.44);
+ baseColor.rgb=mix(maskWS.rgb*(.71+.40*localWS.y+.13*sin(vPositionW.x*11.+mapOrigin.x*11.))*(1.-.22*weatherWS.x),vec3(.85),weatherWS.y*.44);
  normalW=normalize(normalW+vec3(.34*sin(localWS.x*6.28),.29,0.));
  `,
     )

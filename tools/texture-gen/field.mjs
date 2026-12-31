@@ -76,7 +76,19 @@ export function sample(i, x, y, s = 7341) {
     green = 0,
     tone = 1,
     chip = 0;
-  const rain = noise(u, y, 47, 3, s) * 0.55 + noise(x, y, 93, 2, s) * 0.45;
+  let rain = noise(u, y, 47, 3, s) * 0.55 + noise(x, y, 93, 2, s) * 0.45;
+  // Accumulate runoff from uphill sources, periodically wrapping at the
+  // course boundary. Ridge distortion bends the darker paths into furrows.
+  if (i === 2 || i === 8) {
+    let sum = 0,
+      weight = 0;
+    for (let j = 0; j < 7; j++) {
+      const w = 1 / (1 + j * 0.3);
+      sum += w * noise(x + 0.022 * (mid - 0.5), y + j * 0.041, 68, 8, s + 51);
+      weight += w;
+    }
+    rain = 0.63 * rain + (0.37 * sum) / weight;
+  }
   if (i === 2 || i === 3 || i === 1 || i === 12 || i === 14) {
     const [r, gap] = cells(u, v, i === 2 ? 6 : 19, i === 2 ? 5 : 21, s);
     const crack = clamp(1 - gap * (i === 2 ? 28 : 12));
@@ -140,14 +152,17 @@ export function sample(i, x, y, s = 7341) {
     }
     if (i === 8) {
       const flake = clamp((0.32 - fb + 0.12 * (grain - 0.5)) * 28);
-      h = 0.63 + 0.09 * (grain - 0.5) + flake * (h - 0.82);
+      h = 0.63 + 0.09 * (grain - 0.5) + flake * (h - 0.71);
       chip = flake;
       stain = 0.38 * clamp((rain + large - 0.97) * 1.6);
-      tone = 1 - 0.2 * flake;
+      tone = 1 + 0.08 * flake;
     }
   } else {
     h += 0.21 * f(73, 124) + 0.17 * dust - 0.12;
-    if (i === 11) green = clamp((0.62 - fb) * 4);
+    if (i === 11)
+      green = clamp(
+        (0.62 - fb + 0.18 * (4 * mid - f(7) - f(19) - large - grain)) * 4,
+      );
   }
   const ao = clamp(0.94 + 0.73 * (h - 0.5));
   const rgb = hues[i].map((a, k) =>
