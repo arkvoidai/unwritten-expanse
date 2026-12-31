@@ -11,7 +11,8 @@
     "tokens": "node tools/tokens.mjs",
     "asset-check": "node tools/hero/manifest.mjs && node tools/asset-check/index.mjs",
     "verify": "pnpm tokens && pnpm asset-check && pnpm test && tsc --noEmit && vite build && playwright test tests/art.spec.ts",
-    "assets:optimize": "node tools/hero/optimize.mjs"
+    "assets:optimize": "node tools/hero/optimize.mjs",
+    "budget": "node tools/budget.mjs && playwright test tests/perf.spec.ts"
   },
   "dependencies": {
     "@babylonjs/core": "^8.56.2",

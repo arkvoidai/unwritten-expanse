@@ -18,3 +18,7 @@ jobs:
       - name: Exercise procedural traveller and compressed test rig
         if: ${{ hashFiles('public/assets/characters/hero.glb') == '' }}
         run: pnpm exec playwright test tests/hero.spec.ts
+      - name: Check production bytes and five phone scenes
+        run: pnpm budget
+      - name: Check service worker, lifecycle and context recovery
+        run: pnpm exec playwright test tests/recovery.spec.ts
