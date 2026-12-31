@@ -21,6 +21,6 @@ jobs:
       - name: Check production bytes and five phone scenes
         run: pnpm budget
       - name: Check service worker, lifecycle and context recovery
-        run: pnpm exec playwright test tests/recovery.spec.ts
+        run: pnpm exec playwright test tests/recovery.spec.ts tests/startup.spec.ts
       - name: Check diagonal streaming, surface coverage and resource recovery
         run: pnpm exec playwright test tests/stream.spec.ts
