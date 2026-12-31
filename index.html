@@ -3,7 +3,27 @@
   <head>
     <meta charset="utf-8" />
     <base href="/" />
-    <link rel="stylesheet" href="/src/art/tokens.css" />
+    <meta name="theme-color" content="#202b35" />
+    <script>
+      // A stale document can reference an expired hashed entry during a rollout.
+      window.addEventListener(
+        "error",
+        (event) => {
+          if (
+            !(event.target instanceof HTMLScriptElement) ||
+            event.target.type !== "module" ||
+            window.arrival ||
+            window.game
+          )
+            return;
+          const url = new URL(location.href);
+          if (url.searchParams.has("refresh")) return;
+          url.searchParams.set("refresh", Date.now());
+          location.replace(url);
+        },
+        true,
+      );
+    </script>
     <title>The Unwritten Expanse</title>
     <meta
       name="viewport"
@@ -22,6 +42,7 @@
         background: #202b35;
         overflow: hidden;
         overscroll-behavior: none;
+        height: 100vh;
         height: 100dvh;
       }
       canvas {
@@ -50,6 +71,16 @@
         transition: opacity 0.45s;
         pointer-events: none;
         z-index: 5;
+      }
+      #ridge {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        transition: opacity 0.28s;
+      }
+      #load.streaming {
+        background: transparent;
+        padding-bottom: max(3vh, env(safe-area-inset-bottom));
       }
       i {
         width: clamp(112px, 32vw, 210px);

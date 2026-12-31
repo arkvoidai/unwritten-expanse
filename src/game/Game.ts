@@ -1,3 +1,4 @@
+import type { Arrival } from "./Arrival";
 import { StreamingManager } from "../sim/stream";
 import { Lands } from "./stream/Lands";
 import { device } from "./config/device";
@@ -64,12 +65,20 @@ export class Game {
         Grove & { karst: Uint8Array; channel: Uint8Array; hydro: Uint8Array }
     >,
     progress: (n: number) => void,
+    ridge?: Arrival,
   ) {
     let canvas = document.querySelector("canvas")!,
       engine: Engine | WebGPUEngine,
       reason = "";
     try {
-      if (session("retry") === "1" || !(await WebGPUEngine.IsSupportedAsync))
+      if (
+        session("retry") === "1" ||
+        new URLSearchParams(location.search).has("retry") ||
+        !(await Promise.race([
+          WebGPUEngine.IsSupportedAsync,
+          new Promise<boolean>((r) => setTimeout(() => r(false), 900)),
+        ]))
+      )
         throw Error("adapter unavailable");
       const gpu = new WebGPUEngine(canvas, {
         useLargeWorldRendering: true,
@@ -78,7 +87,7 @@ export class Game {
       await Promise.race([
         gpu.initAsync().then(() => gpu.prepareGlslangAndTintAsync()),
         new Promise((_, reject) =>
-          setTimeout(() => reject(Error("initialization timeout")), 4500),
+          setTimeout(() => reject(Error("initialization timeout")), 1800),
         ),
       ]);
       engine = gpu;
@@ -150,12 +159,14 @@ export class Game {
       this.lighting.phone,
     );
     const shade = contact(scene, (x, z) => h.at(x, z));
-    const p = (this.player = new CharacterController(
-      (x, z) => h.at(x, z),
-      vegetation.space,
-      this.water,
-    ));
-    restore(p);
+    const p = (this.player =
+      ridge?.player ??
+      new CharacterController(
+        (x, z) => h.at(x, z),
+        vegetation.space,
+        this.water,
+      ));
+    if (!ridge) restore(p);
     rig.yaw = p.heading;
     updateGround(p.x, p.z);
     const lands = new Lands(
@@ -215,7 +226,20 @@ export class Game {
       await new Promise<void>((r) => setTimeout(r, 1));
     } while (true);
     this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow, p);
-    const input = new Input(canvas, this.debug.toggle);
+    const input = ridge?.input ?? new Input(canvas, this.debug.toggle);
+    if (ridge) {
+      ridge.toggle = this.debug.toggle;
+      ridge.failed = false;
+      rig.yaw = ridge.yaw;
+      rig.pitch = ridge.pitch;
+      const altitude = Math.max(0, p.y - p.ground(p.x, p.z));
+      p.ground = (x, z) => h.at(x, z);
+      p.space = vegetation.space;
+      p.water = this.water;
+      p.y = p.ground(p.x, p.z) + altitude;
+      p.peak = Math.max(p.y, p.peak);
+      canvas.oncontextmenu = (e) => e.preventDefault();
+    }
     let elapsed = 0,
       steer = 0,
       previousLook = 0,
@@ -261,6 +285,15 @@ export class Game {
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => resolve()),
     );
+    // Keep the entry renderer alive during compilation, then give Babylon
+    // exclusive control of the same simulation and pointer state.
+    ridge?.stop();
+    if (ridge) {
+      rig.yaw = ridge.yaw;
+      rig.pitch = ridge.pitch;
+      last.set(p.x, p.y, p.z);
+      next.copyFrom(last);
+    }
     engine.runRenderLoop(() => {
       if (this.paused || document.hidden) return;
       const dt = resumed
@@ -323,8 +356,34 @@ export class Game {
       scene.render();
       scene.metadata.scheduled = false;
       scene.metadata.first ??= performance.now();
-      if (!this.ready) progress(96);
-      if (!this.ready && scene.isReady()) {
+      if (!this.ready) {
+        progress(96);
+        ridge?.paint(rig.yaw, rig.pitch, performance.now());
+        if (
+          performance.now() - scene.metadata.first > 12000 &&
+          !scene.isReady()
+        ) {
+          if (ridge) {
+            ridge.failed = true;
+            document.getElementById("load")?.remove();
+          }
+          if (!session("retry") && !location.search.includes("retry="))
+            restart(p, "Renderer startup timed out");
+        }
+      }
+      if (
+        !this.ready &&
+        (scene.isReady() ||
+          (performance.now() - scene.metadata.first > 2800 &&
+            scene.getActiveIndices() > 5000 &&
+            scene
+              .getActiveMeshes()
+              .data.some(
+                (mesh) => mesh?.name === "Reach" && mesh.isReady(true),
+              )))
+      ) {
+        ridge?.reveal();
+        ridge = undefined;
         session("resume", "");
         session("error", "");
         setTimeout(() => session("retry", ""), 30000);
@@ -332,9 +391,11 @@ export class Game {
         this.ready = true;
         document.dispatchEvent(new Event("playable"));
         progress(100);
-        const load = document.getElementById("load")!;
-        load.style.opacity = "0";
-        setTimeout(() => load.remove(), 500);
+        const load = document.getElementById("load");
+        if (load) {
+          load.style.opacity = "0";
+          setTimeout(() => load.remove(), 320);
+        }
       }
       if (this.ready) {
         quality.step(
