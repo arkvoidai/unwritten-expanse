@@ -21,6 +21,9 @@ export function cacheBuild(dir: string, world: string) {
     "channel.bin",
     "manifest.json",
     "views.png",
+    "fronds.png",
+    "colour1024.webp",
+    "relief1024.webp",
   ].map((n) => "/world/" + n + "?v=" + world);
   const worker = readFileSync("tools/sw.js", "utf8");
   const id = version(index + world + worker + core.join());

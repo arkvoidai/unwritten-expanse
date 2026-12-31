@@ -2,6 +2,7 @@ import { solar, sunlight, smooth, rad } from "../../../sim/astronomy";
 import { clamp } from "../../../sim/height";
 const wrap = (v: number) => ((v % 24) + 24) % 24;
 export type Weather = {
+  wetness:number; snow:number;
   windX:number;windZ:number;
   turbidity: number;
   overcast: number;
@@ -71,7 +72,7 @@ export class AtmosphereState {
   time = 7;
   dayOfYear = 81;
   scale = 1;
-  weather: Weather = { windX:.8,windZ:.34,turbidity: 1.1, overcast: 0, mist: 1, cloudShadow: 1 };
+  weather: Weather = { wetness:0,snow:0, windX:.8,windZ:.34,turbidity: 1.1, overcast: 0, mist: 1, cloudShadow: 1 };
   current = sample(this.time, this.dayOfYear, this.weather);
   private a = { ...this.current };
   private b = { ...this.current };

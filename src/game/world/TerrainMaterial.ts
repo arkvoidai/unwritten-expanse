@@ -1,81 +1,7 @@
-import { slicer } from "../slice";
-import { Color3, RawTexture, Scene, Texture, Vector2 } from "@babylonjs/core";
+import { bind } from "../materials/library";
+import { RawTexture, Scene, Texture, Vector2 } from "@babylonjs/core";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
-import { noise, random, Survey } from "../../sim/height";
-const layers = ["grass", "dirt", "rock", "scree"];
-const colors = [
-  [123, 137, 78],
-  [151, 122, 89],
-  [171, 169, 159],
-  [139, 135, 124],
-];
-async function imagePixels(name: string, kind: string, n: number) {
-  const file = __ASSETS__.find(
-    (f) =>
-      f.includes("/" + name + "_" + kind + ".") ||
-      (kind === "albedo" && f.includes("/" + name + ".")),
-  );
-  if (!file) return;
-  const image = new Image();
-  image.src = file;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = n;
-  const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(image, 0, 0, n, n);
-  return ctx.getImageData(0, 0, n, n).data;
-}
-async function atlas(scene: Scene) {
-  const n = __ASSETS__.some(
-    (f) => f.includes("/terrain/") && !f.endsWith(".gitkeep"),
-  )
-    ? matchMedia("(pointer:coarse)").matches
-      ? 1024
-      : 2048
-    : 256;
-  const colour = new Uint8ClampedArray(16 * n * n),
-    detail = new Uint8ClampedArray(colour.length),
-    rng = random(98);
-  const pause = slicer();
-  for (let j = 0; j < 4; j++) {
-    const [a, b, o] = await Promise.all(
-      ["albedo", "normal", "orm"].map((k) =>
-        imagePixels(layers[j], k, n).catch(() => undefined),
-      ),
-    );
-    for (let y = 0; y < n; y++) {
-      if (!(y % 32)) await pause();
-      for (let x = 0; x < n; x++) {
-        const k = 4 * (x + n * y),
-          i = 4 * (x + (j % 2) * n + (y + (j >> 1) * n) * 2 * n);
-        const grain =
-          0.75 +
-          0.46 * rng() +
-          0.13 * noise(x / 6, y / 6) +
-          0.08 * noise(x / 28, y / 31);
-        for (let c = 0; c < 3; c++)
-          colour[i + c] =
-            (a?.[k + c] ?? colors[j][c] * grain) * ((o?.[k] ?? 255) / 255);
-        colour[i + 3] = 255;
-        detail[i] = b?.[k] ?? 85 + rng() * 85;
-        detail[i + 1] = b?.[k + 1] ?? 85 + rng() * 85;
-        detail[i + 2] = b?.[k + 2] ?? 248;
-        detail[i + 3] = 255;
-      }
-    }
-  }
-  return [colour, detail].map((d) =>
-    RawTexture.CreateRGBATexture(
-      new Uint8Array(d.buffer),
-      n * 2,
-      n * 2,
-      scene,
-      true,
-      false,
-      Texture.TRILINEAR_SAMPLINGMODE,
-    ),
-  );
-}
+import type { Survey } from "../../sim/height";
 export async function stoneAndGrass(
   scene: Scene,
   s: Survey,
@@ -83,7 +9,7 @@ export async function stoneAndGrass(
   factor: number,
 ) {
   const m = new CustomMaterial("limestone", scene);
-  m.specularColor = Color3.Black();
+  bind(m);
   // Terrain-only low-angle occlusion. Pack elevations as two normalized bytes at 8 m.
   const relief = new Uint8Array(512 * 512 * 4);
   for (let z = 0; z < 512; z++)
@@ -117,8 +43,7 @@ export async function stoneAndGrass(
     "vec2",
     scene.metadata.waterClock,
   );
-  const [albedo, detail] = await atlas(scene);
-  scene.metadata.groundAtlas = albedo;
+
   const map = (d: Uint8Array) =>
     RawTexture.CreateRGBATexture(
       d,
@@ -130,21 +55,15 @@ export async function stoneAndGrass(
       Texture.TRILINEAR_SAMPLINGMODE,
     );
   m
-    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .AddUniform("surveyMap", "sampler2D", map(s.surface))
     .AddUniform("climateMap", "sampler2D", map(s.climate))
-    .AddUniform("groundTiles", "sampler2D", albedo)
-    .AddUniform("microTiles", "sampler2D", detail)
     .AddUniform("focusXZ", "vec2", focus)
     .AddAttribute("lodData")
     .Vertex_Definitions("attribute vec2 lodData;")
     .Vertex_Before_PositionUpdated(`
  vec2 separation=abs(position.xz-focusXZ);
  float fade=smoothstep(${(factor + 1).toFixed(2)},${(factor * 2).toFixed(2)},max(separation.x,separation.y)/lodData.y);
- positionUpdated.y=mix(position.y,lodData.x,fade);`).Fragment_Definitions(`
- vec3 tileAt(vec2 uv,vec2 cell){
- return textureGrad(groundTiles,(cell+.007+.986*fract(uv))*.5,dFdx(uv)*.493,dFdy(uv)*.493).rgb;
- }`).Fragment_Custom_Diffuse(`
+ positionUpdated.y=mix(position.y,lodData.x,fade);`).Fragment_Custom_Diffuse(`
  #define REACH_RELATIVE
  vec3 P=vPositionW+mapOrigin;
  vec2 mapUV=(P.xz+2049.)/4096.;
@@ -158,23 +77,29 @@ export async function stoneAndGrass(
  N=normalize(mix(N,face*sign(face.y),rim));
  field.b=mix(field.b,1.-smoothstep(.35,.88,N.y),rim);
  climate.r=mix(climate.r,.52,rim);
- vec3 weights=pow(abs(N),vec3(4.));weights/=dot(weights,vec3(1.));
- vec2 uv=P.xz*.58;
- vec3 macroTint=tileAt(P.xz*.012,vec2(0.));
- float patchiness=(macroTint.g-.5)*(1.-smoothstep(80.,280.,length(P.xz-focusXZ)));
+ vec2 uv=warpUV(P.xz*.58);
+ float patchiness=(.15*sin(P.x*.37+P.z*.51)+.12*sin(P.z*.71+sin(P.x*.45)))*(1.-farMix);
  float bare=smoothstep(.2,.72,field.b+patchiness*.46);
  float talus=smoothstep(.18,.39,climate.a)*(1.-bare)*smoothstep(.39,.65,field.a);
  float track=1.-smoothstep(.65,1.85,abs(P.x-2.*sin(P.z/6.)));
  float dirt=max(track*(1.-smoothstep(20.,90.,abs(P.z+246.))),1.-smoothstep(.02,.34,climate.r+patchiness*.43));
- vec3 meadow=mix(tileAt(uv,vec2(0.)),tileAt(uv*.71,vec2(1.,0.)),dirt);
- vec3 rock=weights.x*tileAt(P.zy*.19,vec2(0.,1.))+weights.z*tileAt(P.xy*.19,vec2(0.,1.))+weights.y*tileAt(uv*.41,vec2(0.,1.));
- vec3 bands=weights.x*tileAt(P.zy*.011,vec2(0.,1.))+weights.z*tileAt(P.xy*.011,vec2(0.,1.))+weights.y*tileAt(P.xz*.011,vec2(0.,1.));
- rock=mix(rock,bands*.56+vec3(.28,.28,.27),farMix);
- rock*=.92+.13*field.a+.08*macroTint.r;
+ vec2 reachRM=vec2(.8,0.);
+ vec2 cliffUV=carve(warpUV(projectRock(P,N)/3.2),2.,N,viewDirectionW,length(vPositionW-vEyePosition.xyz),.027);
+ vec3 rock=hueAt(cliffUV,2.);
+ ${
+   scene.metadata.library.grade === "high"
+     ? `
+ vec3 w=pow(abs(N),vec3(5.));w/=max(.001,dot(w,vec3(1.)));
+ vec3 tri=hueAt(warpUV(P.xy/3.2),2.)*w.z+hueAt(warpUV(P.zy/3.2),2.)*w.x+hueAt(warpUV(P.xz/3.2),2.)*w.y;
+ rock=mix(rock,tri,smoothstep(2.,8.,length(vPositionW)));`
+     : ""
+ }
+ rock=mix(rock,vec3(.625,.618,.58),farMix*.79)*(.92+.13*field.a);
+ vec3 meadow=mix(hueAt(uv,0.),hueAt(uv*1.32,1.),dirt);
  meadow=mix(meadow,mix(vec3(.464,.511,.296),vec3(.57,.46,.336),dirt),farMix);
  float wet=smoothstep(.49,.94,climate.r+.16*smoothstep(.52,.86,climate.g));
  rock*=mix(vec3(1.04,1.01,.98),vec3(.66,.69,.73),wet);
- vec3 land=mix(mix(meadow,mix(tileAt(uv*.46,vec2(1.)),vec3(.525,.51,.47),farMix),talus),rock,bare);
+ vec3 land=mix(mix(meadow,mix(hueAt(uv*.86,3.),vec3(.525,.51,.47),farMix),talus),rock,bare);
  land*=.94+patchiness*.47-.14*wet;
  float occlusion=0.;
  if(ridgeSun.y>0.&&ridgeSun.y<.65){
@@ -193,7 +118,7 @@ export async function stoneAndGrass(
  land*=1.-.39*occlusion*smoothstep(.0,.14,ridgeSun.y)*(1.-smoothstep(.42,.65,ridgeSun.y));
  if(max(abs(P.x),abs(P.z))<254.){
  vec4 shore=texture2D(hydro,(P.xz+257.)/512.);
- float sand=tileAt(P.xz*1.34,vec2(1.,0.)).r;
+ float sand=hueAt(P.xz*1.34,1.).r;
  land=mix(land,vec3(.265,.248,.202)*(.62+1.15*sand)+.12*rock,shore.a);
  if(waterClock.y>.5&&shore.r>.01&&length(vPositionW-vEyePosition.xyz)<38.){
  vec2 q=P.xz*5.+2.*sin(P.zx*3.+waterClock.x);
@@ -202,9 +127,10 @@ export async function stoneAndGrass(
  }
  }
  baseColor.rgb=mix(land,vec3(.85,.87,.89),climate.b*.78);
- vec2 duv=mix(uv,vec2(P.x+P.z,P.y)*.32,step(.5,bare));
- vec2 quadrant=vec2(step(.5,max(dirt,talus)),step(.5,max(bare,talus)));
- vec2 micro=textureGrad(microTiles,(quadrant+.01+.98*fract(duv))*.5,dFdx(duv)*.49,dFdy(duv)*.49).rg-.5;
- normalW=normalize(N+vec3(micro.x,0.,micro.y)*.78*(1.-farMix));`);
+ float idWS=max(bare,reliefTex.a)>.5?2.:(talus>.5?3.:step(.5,dirt));
+ vec2 duv=idWS==2.?cliffUV:uv*(idWS==3.?.86:(idWS==1.?1.32:1.));
+ normalW=N;
+ finishSurface(baseColor.rgb,normalW,reachRM,duv,idWS,P,.74);
+ reachRM.x=max(.28,reachRM.x-.23*wet);`);
   return m;
 }

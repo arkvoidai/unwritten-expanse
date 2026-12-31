@@ -1,3 +1,4 @@
+import { bind } from "../materials/library";
 import {
   Mesh,
   Scene,
@@ -65,24 +66,17 @@ export class Lands implements Client {
   ) {
     this.workers = new Workers(grid);
     const m = (this.ground = new CustomMaterial("Weathered uplands", scene));
-    m.specularColor.set(0.02, 0.02, 0.02);
-    m
-      .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
-      .AddUniform("groundTiles", "sampler2D", scene.metadata.groundAtlas)
-      .Fragment_Definitions(`
- vec3 uplandSample(vec2 uv,vec2 cell){
- return textureGrad(groundTiles,(cell+.007+.986*fract(uv))*.5,dFdx(uv)*.493,dFdy(uv)*.493).rgb;
- }`).Fragment_Custom_Diffuse(`
+    bind(m).Fragment_Custom_Diffuse(`
  #define REACH_RELATIVE
  vec3 stonePoint=vPositionW+mapOrigin;
  float range=length(vPositionW);
- vec3 weight=pow(abs(normalW),vec3(4.));
- weight/=max(.01,dot(weight,vec3(1.)));
- vec3 cliff=weight.x*uplandSample(stonePoint.zy*.19,vec2(0.,1.))+weight.z*uplandSample(stonePoint.xy*.19,vec2(0.,1.))+weight.y*uplandSample(stonePoint.xz*.24,vec2(0.,1.));
- vec3 grass=uplandSample(stonePoint.xz*.58,vec2(0.));
+ vec2 reachRM=vec2(.8,0.);
  float bare=smoothstep(.08,.53,1.-normalW.y+stonePoint.y*.00032);
- vec3 surface=mix(grass,cliff,bare);
+ vec2 cliffUV=carve(warpUV(projectRock(stonePoint,normalW)/3.2),2.,normalW,viewDirectionW,range,.027);
+ vec2 grassUV=warpUV(stonePoint.xz*.58);
+ vec3 surface=mix(hueAt(grassUV,0.),hueAt(cliffUV,2.),bare);
  baseColor.rgb=mix(baseColor.rgb,surface,.82*(1.-smoothstep(20.,220.,range))*(1.-smoothstep(800.,1100.,stonePoint.y)));
+ finishSurface(baseColor.rgb,normalW,reachRM,bare>.5?cliffUV:grassUV,2.*step(.5,bare),stonePoint,.68);
  float ridge=sin(stonePoint.y*1.8+.54*sin(stonePoint.x*.37)+sin(stonePoint.z*.65));
  float grit=fract(sin(dot(floor(stonePoint*12.),vec3(9.27,17.61,3.9)))*891.);
  baseColor.rgb*=1.+(.044*ridge+.14*(grit-.5))*(1.-smoothstep(10.,85.,range));

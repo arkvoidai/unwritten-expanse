@@ -1,3 +1,5 @@
+import { Cards, wayside } from "../materials/Wayside";
+import { material } from "../materials/library";
 import { slicer } from "../slice";
 import {
   Color3,
@@ -6,14 +8,13 @@ import {
   Material,
   Mesh,
   MeshBuilder,
-  RawTexture,
   Scene,
   ShadowGenerator,
   Texture,
   VertexData,
 } from "@babylonjs/core";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
-import { Heightfield, random, noise, clamp } from "../../sim/height";
+import { Heightfield, random, clamp } from "../../sim/height";
 import { Grove, tile, stride } from "../../sim/ecology";
 import { cellId } from "../../sim/reach";
 import { Space, type Solid } from "../../sim/space";
@@ -28,70 +29,6 @@ type Mark = {
   boxes: number[][];
   lod: [number, number][];
 };
-function limestone(scene: Scene, phone: boolean) {
-  const m = new CustomMaterial("Rain-worn limestone", scene);
-  m.specularColor = new Color3(0.027, 0.025, 0.021);
-  m.specularPower = 6;
-  const r = random(321),
-    size = 256,
-    pixels = new Uint8Array(size * size * 4);
-  for (let i = 0; i < size * size; i++) {
-    const x = i % size,
-      y = i >> 8;
-    const sample = (u: number, v: number) =>
-      noise(
-        256 * Math.sin((u / 256) * Math.PI * 2) * 0.021 +
-          17 * Math.cos((v / 256) * Math.PI * 2),
-        11 * Math.cos((u / 256) * Math.PI * 2) +
-          18 * Math.sin((v / 256) * Math.PI * 2),
-      );
-    const grain = r() - 0.5;
-    pixels.set(
-      [
-        clamp(0.5 + 0.35 * sample(x, y) + 0.26 * grain) * 255,
-        clamp(0.5 + 0.36 * sample(3 * x, y) + 0.22 * grain) * 255,
-        r() * 255,
-        255,
-      ],
-      i * 4,
-    );
-  }
-  const file = __ASSETS__.find((f) => f.includes("/rocks/limestone."));
-  const tex = file
-    ? new Texture(file, scene)
-    : RawTexture.CreateRGBATexture(
-        pixels,
-        size,
-        size,
-        scene,
-        true,
-        false,
-        Texture.TRILINEAR_SAMPLINGMODE,
-      );
-  tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  m
-    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
-    .AddUniform("karstGrain", "sampler2D", tex)
-    .AddUniform("snowLine", "float", 850).Fragment_Custom_Diffuse(`
- #define REACH_RELATIVE
- vec3 p=vPositionW+mapOrigin;
- vec3 w=pow(abs(normalW),vec3(4.));w/=max(.001,dot(w,vec3(1.)));
- vec2 drift=vec2(.043,.008);
- vec3 grainX=texture2D(karstGrain,p.zy*drift).rgb;
- vec3 grainZ=texture2D(karstGrain,p.xy*drift).rgb;
- vec3 grit=grainX*w.x+grainZ*w.z+w.y*${phone ? "mix(grainX,grainZ,.5)" : "texture2D(karstGrain,p.xz*.062).rgb"};
- float bedding=p.y*.59+p.x*.065+.23*sin(p.z*.12)+grit.r*.66;
- float joint=pow(.5+.5*cos(bedding*2.),9.)*.066;
- float runoff=smoothstep(.46,.76,grit.g)*(1.-w.y);
- vec3 marble=mix(vec3(.52,.502,.456),vec3(.68,.67,.643),grit.r)-joint-runoff*vec3(.206,.196,.182);
- float wetness=baseColor.g-baseColor.r;
- float moss=smoothstep(.34,.72,normalW.y+grit.r*.56+wetness-.26)*(1.-smoothstep(440.,660.,p.y));
- marble=mix(marble,vec3(.213,.255,.132)+grit.b*.106,moss*.86);
- marble=mix(marble,vec3(.86,.88,.91),w.y*smoothstep(snowLine-80.,snowLine,p.y));
- baseColor.rgb=marble*baseColor.r*(.91+.19*grit.b);
- normalW=normalize(normalW+(grit-.5)*.24);`);
-  return m;
-}
 function readMesh(
   buf: ArrayBuffer,
   at: number,
@@ -127,12 +64,15 @@ function cards(scene: Scene) {
   m.transparencyMode = Material.MATERIAL_ALPHATEST;
   m.specularColor = Color3.Black();
   m.backFaceCulling = false;
-  m.AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
+  m
+    .AddUniform("weatherWS", "vec2", scene.metadata.library.weather)
+    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .Fragment_Custom_Diffuse(`
  #define REACH_RELATIVE
  if(baseColor.a<.74)discard;
  normalW=normalize(baseColor.rgb*2.-1.);
- baseColor.rgb=mix(vec3(.53,.52,.5),vec3(.295,.341,.224),smoothstep(.42,.95,normalW.y))*baseColor.a;`);
+ baseColor.rgb=mix(vec3(.53,.52,.5),vec3(.295,.341,.224),smoothstep(.42,.95,normalW.y))*baseColor.a;
+ baseColor.rgb=mix(baseColor.rgb*(1.-weatherWS.x*.22),vec3(.85),weatherWS.y*max(0.,normalW.y));`);
   return m;
 }
 export async function karst(
@@ -153,8 +93,10 @@ export async function karst(
     contact = new Uint8Array(512 * 512);
   scene.metadata.contactRock = contact;
   scene.metadata.rockSpace = space;
-  const proxies = new Map<number, Solid[]>();
-  const stone = limestone(scene, phone),
+  const handles: Solid[] = [];
+  const vines = wayside(scene, h, handles, shadow);
+  const proxies = new Map<number, Solid[]>([[cellId(-6, -240), handles]]);
+  const stone = material(scene, "limestone", true),
     distant = cards(scene);
   const ledges = Array.from({ length: 1024 }, () => [] as number[]);
   function plant(x: number, y: number, z: number, k: number, s: number) {
@@ -223,6 +165,35 @@ export async function karst(
       mesh.setEnabled(false);
       meshes.push(mesh);
       if (!small && !level) {
+        const creepers = new Cards();
+        if (!custom)
+          for (let j = 0; j < g.positions.length; j += 15) {
+            const ny = g.normals[j + 1],
+              nx = g.normals[j],
+              nz = g.normals[j + 2];
+            if (Math.abs(ny) > 0.23 || nz < -0.14) continue;
+            const x = mark.x + g.positions[j] * mark.radius,
+              z = mark.z + g.positions[j + 2] * mark.radius;
+            const y =
+              h.at(mark.x, mark.z) + (g.positions[j + 1] * mark.height) / 4.55;
+            if (
+              y < h.at(x, z) + 2 ||
+              y > 440 ||
+              h.moisture(x, z) + nz * 0.14 < 0.5
+            )
+              continue;
+            creepers.add(
+              x + nx * 0.08,
+              y,
+              z + nz * 0.08,
+              nx,
+              nz,
+              0.65,
+              -(1 + 0.7 * nz),
+              3,
+            );
+          }
+        creepers.mount(scene, vines, "Rain vines");
         // Sample upward-facing ledges and cap growth. Embed roots below the mesh.
         const taken: number[] = [];
         for (let a = 0; a < 1300 && taken.length < 90; a++) {
