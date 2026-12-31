@@ -31,13 +31,13 @@ self.onmessage = ({ data }) =>
   );
 async function generate(base: string, enabled: boolean) {
   const start = performance.now();
-  const rocks = read(base, "karst");
+  const extension = read(base,"reach");const rocks = read(base, "karst");
   const config = fetch(base + "manifest.json?v=" + __WORLD__).then((r) =>
     r.json(),
   );
   const extras = Promise.all([read(base, "channel"), read(base, "water")]);
   const store = await savedGrid(base, enabled);
-  const { n } = await config;
+  const { n,reach } = await config;
   const [rows, layers] = store?.cached ?? [];
   const hit =
     rows?.byteLength === 2 * n * n && layers?.byteLength === 7 * n * n;
@@ -57,6 +57,7 @@ async function generate(base: string, enabled: boolean) {
   }
   const field = decode(height, masks, n);
   const h = new Heightfield(field.data, field.maps);
+  const outer=h.outer=new Uint16Array((await extension).buffer);
   const water = new Water(
     JSON.parse(new TextDecoder().decode(channel)),
     (x, z) => h.at(x, z),
@@ -73,7 +74,7 @@ async function generate(base: string, enabled: boolean) {
   const karst = await rocks;
   self.postMessage(
     {
-      ...survey,
+      ...survey,outer,cells:reach.cells,
       karst,
       times: {
         hit,
@@ -83,7 +84,7 @@ async function generate(base: string, enabled: boolean) {
       },
     },
     {
-      transfer: [karst.buffer, ...Object.values(survey).map((v) => v.buffer)],
+      transfer: [outer.buffer,karst.buffer, ...Object.values(survey).map((v) => v.buffer)],
     },
   );
 }

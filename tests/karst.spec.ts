@@ -17,6 +17,7 @@ test("approach Cloud Gate, survey both skylines and sprint into the rim", async 
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text().slice(-360));
   });
+  await page.addInitScript(()=>localStorage.setItem("reach-tier","medium"));
   await page.goto("/");
   await page.waitForFunction(() => window.game?.ready, null, {
     timeout: 90000,
@@ -116,7 +117,7 @@ test("approach Cloud Gate, survey both skylines and sprint into the rim", async 
     let start = 0,
       z = 0;
     for (let j = -680; j <= 680 && !start; j += 16)
-      for (let i = 1670; i < 1800; i += 2) {
+      for (let i = 3650; i < 3880; i += 2) {
         if (
           h.slope(i, j) < 0.54 &&
           h.at(i + 76, j) - h.at(i, j) > 107 &&
@@ -151,9 +152,9 @@ test("approach Cloud Gate, survey both skylines and sprint into the rim", async 
     return { start, furthest, slid, x: p.x, y: p.y, z: p.z };
   });
   console.log("edge walk", walk);
-  expect(walk.start).toBeGreaterThan(1600);
+  expect(walk.start).toBeGreaterThan(3600);
   expect(walk.furthest).toBeGreaterThan(walk.start + 1);
-  expect(walk.furthest).toBeLessThan(1981);
+  expect(walk.furthest).toBeLessThan(4041);
   expect(walk.slid).toBe(true);
   await capture("rim", [walk.x, walk.y + 2, walk.z, -0.85, -0.11, 8]);
   expect(errors).toEqual([]);

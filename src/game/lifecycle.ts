@@ -42,7 +42,7 @@ export function restore(p: CharacterController) {
       const [x, z, f] = JSON.parse(saved);
       if (
         [x, z, f].every(Number.isFinite) &&
-        Math.max(Math.abs(x), Math.abs(z)) < 2048
+        Math.max(Math.abs(x), Math.abs(z)) < 4041
       ) {
         p.x = x;
         p.z = z;

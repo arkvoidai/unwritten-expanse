@@ -62,8 +62,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 153,
-    "hash": "6fa3045058b34b36e1d31a7a294459bb8472ff70ad7640e0169385437611f9bd"
+    "size": 179699,
+    "hash": "f82d4f5422c4829b09a5094d75b861b36178fa73daead0b0db6d95487f89a47b"
   },
   {
     "id": "world-masks",
@@ -108,5 +108,16 @@
     "attribution": "",
     "size": 21344,
     "hash": "88cdfca171f9e6f51a3a1e54c124b365018a1748cacedaf74312c34c20f0480c"
+  },
+  {
+    "id": "world-reach",
+    "path": "world/reach.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 1758759,
+    "hash": "661ddbf3b852bf583dc2db7cd52a54f21d40a48885947c79f0f3fee4439f4e73"
   }
 ]

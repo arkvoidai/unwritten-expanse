@@ -10,6 +10,7 @@ export function cacheBuild(dir: string, world: string) {
     .map((n) => "/assets/" + n);
   const terrain = [
     "folds.bin",
+    "reach.bin",
     "drainage.bin",
     "water.bin",
     "karst.bin",
