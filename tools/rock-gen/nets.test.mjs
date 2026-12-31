@@ -89,6 +89,7 @@ it("glides against the long face of a generated wall and resists the outer edge"
   p.x = 3980;
   i.b = 0;
   for (let j = 0; j < 1600; j++) p.step(i);
+  expect(p.x).toBeGreaterThan(4000);
   expect(p.x).toBeLessThan(4041);
   i.a = -1;
   for (let j = 0; j < 900; j++) p.step(i);

@@ -127,3 +127,16 @@ it("samples the same two planar faces as the fine geometry", () => {
   expect(sample(g, -4092, -4092)).toBe(0);
   expect(sample(g, -4090, -4090)).toBe(5);
 });
+import { CharacterController, Intent } from "./motion";
+it("runs across both sides of the former boundary without clamping either axis", () => {
+  for (const sign of [-1, 1]) {
+    const p = new CharacterController(() => 0),
+      i = new Intent();
+    p.x = p.z = sign * 2040;
+    i.a = i.b = sign;
+    i.sprint = true;
+    for (let k = 0; k < 300; k++) p.step(i);
+    expect(sign * p.x).toBeGreaterThan(2065);
+    expect(sign * p.z).toBeGreaterThan(2065);
+  }
+});
