@@ -218,5 +218,49 @@
     ],
     "budgetClass": "world",
     "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "asset-index",
+    "path": "public/assets/manifest.json",
+    "kind": "metadata",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Distribution metadata"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "credits",
+    "path": "public/assets/credits.txt",
+    "kind": "metadata",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Distribution metadata"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
   }
 ]

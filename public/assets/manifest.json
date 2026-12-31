@@ -1,0 +1,112 @@
+[
+  {
+    "id": "world-channel",
+    "path": "world/channel.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 11410,
+    "hash": "bc125c2a86f6c06ba703c20fa2b0780ed9b67b8063a6dbf61a1c19e80ba992f5"
+  },
+  {
+    "id": "world-drainage",
+    "path": "world/drainage.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 2535431,
+    "hash": "99268390bb0d0f33bbceee65e9f27329518eb085d9c233674ee14ccfdc7c6eb6"
+  },
+  {
+    "id": "world-folds",
+    "path": "world/folds.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 3978065,
+    "hash": "5c4ae0ea1e424c3e14c8003a86272f01ec91816f78e086664956280623077e4d"
+  },
+  {
+    "id": "world-height",
+    "path": "world/height.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 4509339,
+    "hash": "9e52d6cac4743bbc396d02dfee15b4e77f6076fab884513f065474336fb613e2"
+  },
+  {
+    "id": "world-karst",
+    "path": "world/karst.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 3837895,
+    "hash": "64485d4ed6eefac14fa0c70a4edac8c32c3a37b7d584c60590c717ac24d1e6b3"
+  },
+  {
+    "id": "world-manifest",
+    "path": "world/manifest.json",
+    "type": "json",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 153,
+    "hash": "6fa3045058b34b36e1d31a7a294459bb8472ff70ad7640e0169385437611f9bd"
+  },
+  {
+    "id": "world-masks",
+    "path": "world/masks.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 10564625,
+    "hash": "69cc610f33958571db5df66da8c307077cc07fdf0ec26ab69f1cef0a079a4ea1"
+  },
+  {
+    "id": "world-rivers",
+    "path": "world/rivers.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 274813,
+    "hash": "057eb1cd6180d869ff0626182bcbef45840925f69c44b2dcd3cc6c13fa0e8b3b"
+  },
+  {
+    "id": "world-views",
+    "path": "world/views.png",
+    "type": "png",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 1060081,
+    "hash": "23da70e2be3cb9b3cc402105c5401c36129034902d874671ac8e734518326e32"
+  },
+  {
+    "id": "world-water",
+    "path": "world/water.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 21344,
+    "hash": "88cdfca171f9e6f51a3a1e54c124b365018a1748cacedaf74312c34c20f0480c"
+  }
+]
