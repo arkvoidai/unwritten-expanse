@@ -1,0 +1,73 @@
+body.reference {
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 system-ui;
+  overflow: auto;
+  height: auto;
+}
+.reference * {
+  touch-action: auto;
+  user-select: text;
+}
+.reference main {
+  width: min(88%, 980px);
+  margin: 7vh auto;
+}
+.reference header {
+  letter-spacing: 0.13em;
+  font-size: 14px;
+  color: var(--seal);
+}
+.reference h1,
+.reference h2,
+.reference summary {
+  font:
+    normal clamp(38px, 7vw, 78px)/1.1 Georgia,
+    serif;
+  margin: 18px 0;
+}
+.reference h2 {
+  font-size: 32px;
+  margin-top: 48px;
+}
+.reference section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 214px), 1fr));
+  gap: 24px;
+}
+.reference article div {
+  height: 74px;
+  margin-bottom: 12px;
+}
+.reference code {
+  float: right;
+  font-size: 14px;
+}
+.reference article p {
+  margin: 6px 0;
+}
+.reference small,
+.reference details p {
+  white-space: pre-line;
+  color: var(--jade);
+  font-size: 14px;
+}
+.reference details {
+  border-top: 1px solid var(--gold);
+}
+.reference summary {
+  cursor: pointer;
+  font-size: 23px;
+}
+.reference details p {
+  font-size: 16px;
+  max-width: 72ch;
+  margin-bottom: 24px;
+}
+.reference footer {
+  margin-top: 38px;
+}
+.reference a,
+.reference details[open] summary {
+  color: var(--seal);
+}

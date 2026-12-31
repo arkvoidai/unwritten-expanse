@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm world:gen && vite",
-    "build": "pnpm world:gen && tsc --noEmit && vite build",
+    "dev": "pnpm world:gen && pnpm tokens && pnpm asset-check && vite",
+    "build": "pnpm world:gen && pnpm tokens && pnpm asset-check && tsc --noEmit && vite build",
     "test": "vitest run src tools",
     "test:e2e": "playwright test",
-    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs"
+    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs",
+    "tokens": "node tools/tokens.mjs",
+    "asset-check": "node tools/asset-check/index.mjs",
+    "verify": "pnpm tokens && pnpm asset-check && pnpm test && tsc --noEmit && vite build && playwright test tests/art.spec.ts"
   },
   "dependencies": {
     "@babylonjs/core": "^8.56.2",
