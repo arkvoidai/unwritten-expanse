@@ -30,7 +30,9 @@
       #load {
         position: fixed;
         inset: 0;
-        background: #bfc6ca;
+        background:
+          radial-gradient(ellipse at 42% 41%, #fffbef, transparent 49%),
+          linear-gradient(165deg, #d3dedd, #f1ede3 56%, #aabbbe);
         display: grid;
         place-items: center;
         transition: opacity 0.45s;
@@ -38,16 +40,49 @@
         z-index: 5;
       }
       i {
-        width: 36vw;
-        background: #ffffff44;
+        width: clamp(112px, 32vw, 210px);
+        border-radius: 3px;
+        overflow: hidden;
+        position: relative;
+        background: #29464522;
         height: 2px;
       }
       b {
         display: block;
         height: 100%;
-        background: white;
+        background: #344e50;
         width: 8%;
         transition: width 0.3s;
+      }
+      #load i::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 30%,
+          #fff9,
+          transparent 70%
+        );
+        animation: drift 1.8s infinite ease-in-out;
+      }
+      @keyframes drift {
+        from {
+          transform: translateX(-75%);
+        }
+        to {
+          transform: translateX(75%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #load i::after {
+          animation: none;
+          display: none;
+        }
+        #load,
+        #load b {
+          transition: none;
+        }
       }
     </style>
   </head>

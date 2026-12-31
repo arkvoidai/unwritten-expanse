@@ -1,0 +1,96 @@
+import { noise, clamp } from "./relief.ts";
+const smooth = (t: number) => t * t * (3 - 2 * t);
+// Lossless on the wire: store the drainage counts and derive all seven
+// survey layers with the same function used by the offline generator.
+export function layers(q: Uint16Array, n: number, flow: Uint32Array) {
+  const size = n * n;
+  const maps = Array.from({ length: 7 }, () => new Uint8Array(size));
+  const byte = (x: number) => Math.round(clamp(x) * 31) * 8;
+  for (let k = 0; k < size; k++) {
+    const x = ((k % n) - n / 2) * 2,
+      z = (Math.floor(k / n) - n / 2) * 2;
+    const a = x === -n ? k : k - 1,
+      b = x === n - 2 ? k : k + 1,
+      c = z === -n ? k : k - n,
+      d = z === n - 2 ? k : k + n;
+    const s =
+      (Math.atan(Math.hypot(q[a] - q[b], q[c] - q[d]) / 256) * 2) / Math.PI;
+    const curve = (q[a] + q[b] + q[c] + q[d] - 4 * q[k]) / 256;
+    const f = clamp(Math.log2(flow[k]) / 20),
+      y = q[k] / 64;
+    const wet =
+      0.43 +
+      0.58 * f +
+      0.37 * smooth(clamp((f - 0.35) * 3)) -
+      s * 0.29 +
+      curve * 0.1 +
+      0.22 * noise(x / 72, z / 76) +
+      0.085 * noise(x / 18, z / 17);
+    maps[0][k] = byte(s);
+    maps[1][k] = byte(0.5 + curve);
+    maps[2][k] = Math.round(255 * f);
+    maps[3][k] = byte(wet);
+    maps[4][k] = byte((y - 740) / 135 - s * 0.55);
+    maps[5][k] = byte((s - 0.26) * 3 + (y - 450) / 380 - curve * 0.22);
+    maps[6][k] = byte(
+      (wet + 0.33) * clamp((0.65 - s) * 3) * clamp((570 - y) / 290),
+    );
+  }
+  maps[3].set(smoothGrid(maps[3], n, 3));
+  return maps;
+}
+// Separable box filter with clamped boundary samples.
+export function smoothGrid(
+  input: Float32Array | Uint8Array,
+  n: number,
+  r: number,
+) {
+  const tmp = new Float32Array(input.length),
+    out = new Float32Array(input.length);
+  for (let j = 0; j < n; j++) {
+    let sum = 0;
+    for (let i = -r; i < n; i++) {
+      if (i === -r)
+        for (let k = -r; k < r; k++)
+          sum += input[j * n + clamp(i + k, 0, n - 1)];
+      sum += input[j * n + clamp(i + r, 0, n - 1)];
+      if (i >= 0) tmp[i * n + j] = sum / (2 * r + 1);
+      sum -= input[j * n + clamp(i - r, 0, n - 1)];
+    }
+  }
+  for (let j = 0; j < n; j++) {
+    let sum = 0;
+    for (let k = -r; k < r; k++) sum += tmp[j * n + Math.max(k, 0)];
+    for (let i = 0; i < n; i++) {
+      sum += tmp[j * n + Math.min(i + r, n - 1)];
+      out[i * n + j] = sum / (2 * r + 1);
+      sum -= tmp[j * n + Math.max(0, i - r)];
+    }
+  }
+  return out;
+}
+
+export function expand(folds: Uint8Array, drainage: Uint8Array, n: number) {
+  const size = n * n;
+  if (folds.length !== size * 2 || drainage.length !== size * 4)
+    throw Error("Invalid compressed survey");
+  const q = new Uint16Array(size),
+    flow = new Uint32Array(size);
+  for (let i = 0; i < size; i++) {
+    const d =
+      folds[i] +
+      256 * folds[i + size] +
+      (i < n ? 0 : folds[i - n] + 256 * folds[i - n + size]);
+    folds[i] = d;
+    folds[i + size] = d >> 8;
+    q[i] = d + (i % n ? q[i - 1] : 0);
+    flow[i] =
+      drainage[i] |
+      (drainage[i + size] << 8) |
+      (drainage[i + 2 * size] << 16) |
+      (drainage[i + 3 * size] << 24);
+  }
+  const maps = new Uint8Array(size * 7);
+  layers(q, n, flow).forEach((a, i) => maps.set(a, i * size));
+  return maps;
+}

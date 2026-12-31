@@ -42,22 +42,13 @@ export class Game {
   vegetation!: Awaited<ReturnType<typeof forest>>;
   updateTerrain!: (x: number, z: number) => void;
   debug!: ReturnType<typeof overlay>;
-  async start() {
-    const progress = (n: number) =>
-      (document.querySelector("b")!.style.width = n + "%");
-    const worker = new Worker(
-      new URL("./world/grid.worker.ts", import.meta.url),
-      { type: "module" },
-    );
-    const grid = new Promise<
+  async start(
+    grid: Promise<
       Survey &
         Grove & { karst: Uint8Array; channel: Uint8Array; hydro: Uint8Array }
-    >((resolve, reject) => {
-      worker.onmessage = (e) => resolve(e.data);
-      worker.onerror = reject;
-    });
-    worker.postMessage(new URL("./world/", document.baseURI).href);
-    progress(16);
+    >,
+    progress: (n: number) => void,
+  ) {
     let canvas = document.querySelector("canvas")!,
       engine: Engine | WebGPUEngine,
       reason = "";
@@ -93,7 +84,7 @@ export class Game {
     if (navigator.webdriver) this.setTimeScale(0);
     const survey = await grid;
     const h = (this.field = new Heightfield(survey.data, survey.maps));
-    worker.terminate();
+
     this.water = h.water = new Water(
       JSON.parse(new TextDecoder().decode(survey.channel)),
       (x, z) => h.at(x, z),

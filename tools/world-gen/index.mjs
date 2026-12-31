@@ -15,7 +15,7 @@ const original = generate(n, p, log);
 const { q } = original;
 const stations = channel(q, n, original.flow, original.rivers);
 carve(q, n, stations);
-const { names, maps, rivers } = derive(q, n);
+const { names, maps, rivers, flow } = derive(q, n);
 const hydro = hydroMap(q, n, stations);
 log("derive");
 const path = "public/world/";
@@ -27,8 +27,25 @@ for (let i = 0; i < q.length; i++) {
   delta[i] = d;
   delta[i + q.length] = d >> 8;
 }
+// Predict row deltas from the previous row. Separate the high bytes
+// so gzip can compress long runs of sign extension.
+const folds = delta.slice(),
+  drainage = new Uint8Array(flow.byteLength);
+for (let i = 0; i < flow.length; i++) {
+  for (let j = 0; j < 4; j++)
+    drainage[i + j * flow.length] = flow[i] >>> (8 * j);
+  if (i < n) continue;
+  const d =
+    delta[i] +
+    256 * delta[i + flow.length] -
+    (delta[i - n] + 256 * delta[i - n + flow.length]);
+  folds[i] = d;
+  folds[i + flow.length] = d >> 8;
+}
 for (const [file, data] of [
   ["height", delta],
+  ["folds", folds],
+  ["drainage", drainage],
   ["channel", JSON.stringify(stations)],
   ["water", hydro],
   ["masks", Buffer.concat(maps)],
