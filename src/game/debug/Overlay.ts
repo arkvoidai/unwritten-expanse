@@ -1,3 +1,4 @@
+import {memory} from "./memory"
 import type { AtmosphereState } from "../world/atmosphere/AtmosphereState";
 import {
   Scene,
@@ -108,5 +109,5 @@ export function overlay(
       .filter(Boolean)
       .join("\n");
   });
-  return { metrics, toggle: () => (panel.hidden = !panel.hidden) };
+  return { memory:()=>memory(scene),metrics, toggle: () => (panel.hidden = !panel.hidden) };
 }

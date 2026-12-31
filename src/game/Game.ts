@@ -84,6 +84,7 @@ export class Game {
       { sun, shadow } = (this.lighting = dawn(scene, this.atmosphere));
     if (navigator.webdriver) this.setTimeScale(0);
     const survey = await grid;
+    scene.metadata.times=Reflect.get(survey,"times");
     const h = (this.field = new Heightfield(survey.data, survey.maps));
 
     this.water = h.water = new Water(
@@ -173,6 +174,7 @@ export class Game {
         this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
       this.waters.update(p, dt);
       scene.render();
+      scene.metadata.first??=performance.now();
       if (!this.ready && scene.isReady()) {
         this.loadMs = performance.now();
         this.ready = true;
