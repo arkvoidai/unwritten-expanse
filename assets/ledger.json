@@ -284,5 +284,225 @@
     ],
     "budgetClass": "world",
     "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-colour1024-webp",
+    "path": "public/world/colour1024.webp",
+    "kind": "webp",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-relief1024-webp",
+    "path": "public/world/relief1024.webp",
+    "kind": "webp",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-orm1024-webp",
+    "path": "public/world/orm1024.webp",
+    "kind": "webp",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-colour1024-ktx2",
+    "path": "public/world/colour1024.ktx2",
+    "kind": "ktx2",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-colour2048-webp",
+    "path": "public/world/colour2048.webp",
+    "kind": "webp",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-relief2048-webp",
+    "path": "public/world/relief2048.webp",
+    "kind": "webp",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-orm2048-webp",
+    "path": "public/world/orm2048.webp",
+    "kind": "webp",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-colour2048-ktx2",
+    "path": "public/world/colour2048.ktx2",
+    "kind": "ktx2",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-fronds-png",
+    "path": "public/world/fronds.png",
+    "kind": "png",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "surface-surfaces-json",
+    "path": "public/world/surfaces.json",
+    "kind": "json",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Shared surface library"
+    ],
+    "budgetClass": "textures",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
   }
 ]

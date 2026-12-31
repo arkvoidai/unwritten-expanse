@@ -1,3 +1,4 @@
+import { sample } from "../texture-gen/field.mjs";
 import { mesh, density } from "./nets.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -105,6 +106,21 @@ for (let i = 0; i < marks.length + 24; i++) {
           extra * Math.min(1, Math.max(0, (0.4 - vertices[k]) / 0.85));
     }
     if (!lod.length) {
+      // Offset shared LOD0 vertices before proxy extraction and quantization.
+      const scale = small ? 3 : mark.radius / 3.2;
+      for (let j = 0; j < vertices.length; j += 7) {
+        const u =
+          (Math.abs(vertices[j + 3]) > Math.abs(vertices[j + 5])
+            ? vertices[j + 2]
+            : vertices[j]) * scale;
+        const v =
+          vertices[j + 1] * (small ? scale : mark.height / (4.55 * 3.2));
+        const d =
+          (sample(2, u - Math.floor(u), v - Math.floor(v))[3] - 0.52) *
+          (small ? 0.044 : 0.009);
+        for (let axis = 0; axis < 3; axis++)
+          vertices[j + axis] += vertices[j + axis + 3] * d;
+      }
       item.boxes = proxies(vertices, indices, small);
       if (!small) raster(geometry, i);
     }

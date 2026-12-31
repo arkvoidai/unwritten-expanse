@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { validateManifest } from "../../src/game/assets/manifest.ts";
 const list = JSON.parse(readFileSync("assets/ledger.json")).filter(
   (a) =>
-    a.path.startsWith("public/") && !["asset-index", "credits"].includes(a.id),
+    a.path.startsWith("public/") &&
+    (!/^public\/world\/colour(1024|2048)\.ktx2$/.test(a.path) ||
+      existsSync(a.path)) &&
+    !["asset-index", "credits"].includes(a.id),
 );
 const rows = list.map((a) => {
   const bytes = readFileSync(a.path);

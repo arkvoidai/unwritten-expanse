@@ -26,6 +26,18 @@ export function check(root = ".") {
   }
   walk("assets");
   walk("public");
+  // The two GPU transcodes are optional on hosts without Basis Universal.
+  // WebP and every file actually present still require ledger coverage.
+  if (
+    paths.has("public/world/colour1024.ktx2") &&
+    paths.has("public/world/colour2048.ktx2") &&
+    !paths.has("public/world/surfaces.json") &&
+    ledger.some((a) => a.path === "public/world/surfaces.json") &&
+    read("public/world/surfaces.json").ktx === false
+  ) {
+    paths.delete("public/world/colour1024.ktx2");
+    paths.delete("public/world/colour2048.ktx2");
+  }
   if (paths.size) throw Error("missing files " + [...paths]);
   for (const id of manifest) {
     const a = ledger.find((a) => a.id === id);
