@@ -17,8 +17,9 @@
         user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
+      html,
       body {
-        background: #bfc6ca;
+        background: #202b35;
         overflow: hidden;
         overscroll-behavior: none;
         height: 100dvh;
@@ -33,10 +34,19 @@
         position: fixed;
         inset: 0;
         background:
-          radial-gradient(ellipse at 42% 41%, #fffbef, transparent 49%),
-          linear-gradient(165deg, #d3dedd, #f1ede3 56%, #aabbbe);
+          radial-gradient(ellipse at 23% 58%, #dcc4b448, transparent 49%),
+          radial-gradient(ellipse at 81% 61%, #b0c6cc35, transparent 55%),
+          linear-gradient(
+            175deg,
+            #162330,
+            #394955 40%,
+            #707f86 61%,
+            #263440 84%,
+            #14212b
+          );
         display: grid;
-        place-items: center;
+        place-items: end center;
+        padding-bottom: max(9dvh, calc(30px + env(safe-area-inset-bottom)));
         transition: opacity 0.45s;
         pointer-events: none;
         z-index: 5;
@@ -46,13 +56,13 @@
         border-radius: 3px;
         overflow: hidden;
         position: relative;
-        background: #29464522;
+        background: #ffffff26;
         height: 2px;
       }
       b {
         display: block;
         height: 100%;
-        background: var(--jade);
+        background: #e3e7e6;
         width: 8%;
         transition: width 0.3s;
       }

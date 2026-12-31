@@ -1,3 +1,6 @@
+import { cacheBuild, version } from "./tools/cache";
+import { readFileSync } from "node:fs";
+const world = version(readFileSync("public/assets/manifest.json", "utf8"));
 import { createRequire } from "node:module";
 import { mkdirSync, copyFileSync, readdirSync } from "node:fs";
 const files = (dir: string) =>
@@ -17,6 +20,7 @@ export default {
     {
       name: "static-art-route",
       writeBundle({ dir = "dist" }: { dir?: string }) {
+        cacheBuild(dir, world);
         mkdirSync(dir + "/dev/art-bible", { recursive: true });
         copyFileSync(dir + "/index.html", dir + "/dev/art-bible/index.html");
       },
@@ -32,6 +36,7 @@ export default {
   base: "./",
   build: { target: "es2022" },
   define: {
+    __WORLD__: JSON.stringify(world),
     __ASSETS__: JSON.stringify([
       ...files("terrain"),
       ...files("rocks"),
