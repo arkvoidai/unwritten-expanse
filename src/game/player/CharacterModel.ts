@@ -1,248 +1,217 @@
 import {
   Scene,
-  MeshBuilder,
-  Mesh,
-  Vector3,
-  StandardMaterial,
   TransformNode,
-  Color3,
   ShadowGenerator,
-  LoadAssetContainerAsync,
-  Skeleton,
-  Bone,
-  Matrix,
+  Quaternion,
+  Vector3,
 } from "@babylonjs/core";
-export async function character(scene: Scene, shadow: ShadowGenerator) {
-  const root = new TransformNode("Blank-born", scene);
-  const hero = __ASSETS__.find((f) => f.endsWith("/hero.glb"));
-  if (hero) {
-    await import("@babylonjs/loaders/glTF");
-    const asset = await LoadAssetContainerAsync(
-      "./assets/characters/hero.glb",
-      scene,
-    );
-    asset.addAllToScene();
-    const model = asset.meshes[0];
-    model.parent = root;
-    const { min, max } = model.getHierarchyBoundingVectors();
-    const scale = 1.75 / (max.y - min.y);
-    model.scaling.scaleInPlace(scale);
-    model.position.y = -min.y * scale;
-    for (const mesh of asset.meshes) mesh.receiveShadows = true;
-    shadow.addShadowCaster(model, true);
-    let playing = "";
-    return (speed: number, air: boolean) => {
-      const name = air ? "jump" : speed > 3 ? "run" : speed ? "walk" : "idle";
-      if (name !== playing) {
-        asset.animationGroups.forEach((g) =>
-          g.name.toLowerCase() === name ? g.start(name !== "jump") : g.stop(),
-        );
-        playing = name;
-      }
-      return root;
-    };
+import { hemp } from "./Hemp";
+import { Animator, Strand, solve } from "../../sim/animation";
+import { CharacterController, angle } from "../../sim/motion";
+import { clamp } from "../../sim/height";
+import { M } from "../config/movement";
+import { HeroLoader } from "../assets/HeroLoader";
+export function character(scene: Scene, shadow: ShadowGenerator) {
+  const root = new TransformNode("Blank-born", scene),
+    anim = new Animator(),
+    loader = new HeroLoader();
+  const { mesh, rig, bones, mat } = hemp(scene, shadow);
+  mesh.parent = root;
+  const pose: Record<string, Quaternion> = {},
+    offsets: typeof pose = {};
+  for (const b of rig.bones) {
+    pose[b.name] = Quaternion.Identity();
+    offsets[b.name] = Quaternion.Identity();
   }
-  const rig = new Skeleton("traveller", "rig", scene);
-  const body = new TransformNode("body", scene);
-  body.parent = root;
-  const spine = new Bone("spine", rig, null, Matrix.Identity());
-  spine.linkTransformNode(body);
-  function cloth(color: string) {
-    const m = new StandardMaterial(color, scene);
-    m.diffuseColor = Color3.FromHexString(color);
-    m.specularColor = Color3.Black();
-    return m;
-  }
-  const hair = cloth("#211e20"),
-    robe = cloth("#38434b"),
-    lining = cloth("#b8afa0"),
-    belt = cloth("#533a31"),
-    skin = cloth("#c38c6c"),
-    silk = cloth("#69777a");
-  function place(
-    mesh: Mesh,
-    m: StandardMaterial,
-    y: number,
-    x = 0,
-    z = 0,
-    parent = body,
-  ) {
-    mesh.parent = parent;
-    mesh.position.set(x, y, z);
-    mesh.material = m;
-    mesh.receiveShadows = true;
-    shadow.addShadowCaster(mesh);
-    return mesh;
-  }
-  function oval(
-    m: StandardMaterial,
-    y: number,
-    w: number,
-    h: number,
-    d: number,
-    x = 0,
-    z = 0,
-    parent = body,
-  ) {
-    const mesh = place(
-      MeshBuilder.CreateSphere("detail", { segments: 10 }, scene),
-      m,
-      y,
-      x,
-      z,
-      parent,
-    );
-    mesh.scaling.set(w, h, d);
-    return mesh;
-  }
-  function lathe(m: StandardMaterial, profile: number[][], parent = body) {
-    const mesh = place(
-      MeshBuilder.CreateLathe(
-        "silk",
-        {
-          shape: profile.map(([y, r]) => new Vector3(r, y, 0)),
-          tessellation: 32,
-          sideOrientation: Mesh.DOUBLESIDE,
-        },
-        scene,
-      ),
-      m,
-      0,
-      0,
-      0,
-      parent,
-    );
-    mesh.scaling.z = 0.74;
-    return mesh;
-  }
-  const coat = lathe(robe, [
-    [0.18, 0.335],
-    [0.25, 0.33],
-    [0.7, 0.235],
-    [0.96, 0.17],
-    [1.27, 0.235],
-    [1.36, 0.19],
-    [1.42, 0.08],
-  ]);
-  const folds = coat.getVerticesData("position")!;
-  for (let i = 0; i < folds.length; i += 3) {
-    const ripple =
-      1 + 0.044 * Math.sin(14 * Math.atan2(folds[i], folds[i + 2]));
-    folds[i] *= ripple;
-    folds[i + 2] *= ripple;
-  }
-  coat.setVerticesData("position", folds);
-  coat.createNormals(false);
-  lathe(silk, [
-    [0.205, 0.349],
-    [0.225, 0.348],
-  ]);
-  lathe(belt, [
-    [0.92, 0.19],
-    [1.02, 0.192],
-  ]);
-  lathe(lining, [
-    [1.35, 0.195],
-    [1.43, 0.114],
-    [1.45, 0.106],
-  ]);
-  const firstHeadPart = scene.meshes.length;
-  oval(skin, 1.53, 0.25, 0.31, 0.255, 0, 0.015);
-  oval(hair, 1.587, 0.276, 0.245, 0.274, 0, -0.02);
-  const straw = cloth("#b4996e");
-  const hat = lathe(straw, [
-    [1.54, 0.43],
-    [1.56, 0.425],
-    [1.73, 0.083],
-    [1.75, 0],
-  ]);
-  hat.scaling.z = 1;
-  lathe(belt, [
-    [1.535, 0.432],
-    [1.548, 0.431],
-  ]).scaling.z = 1;
-  for (let i = 1; i <= 7; i++) {
-    const y = 1.56 + i * 0.02,
-      r = 0.426 - i * 0.0402;
-    lathe(straw, [
-      [y, r],
-      [y + 0.004, r + 0.002],
-      [y + 0.006, r - 0.013],
-    ]).scaling.z = 1;
-  }
-
-  const head = new TransformNode("head", scene);
-  head.parent = body;
-  for (const mesh of scene.meshes.slice(firstHeadPart)) mesh.parent = head;
-  root.metadata = { head };
-  oval(hair, 1.37, 0.18, 0.47, 0.125, 0, -0.125).rotation.x = 0.24;
-  for (const side of [-1, 1]) {
-    const ribbon = oval(silk, 0.74, 0.065, 0.59, 0.038, 0.058 * side, -0.18);
-    ribbon.rotation.z = 0.16 * side;
-    ribbon.rotation.x = 0.15;
-  }
-  const limbs = [-1, 1].map((s) => {
-    function joint(name: string, x: number, y: number) {
-      const pivot = new TransformNode(name, scene);
-      pivot.parent = body;
-      pivot.position.set(x, y, 0);
-      new Bone(name, rig, spine, Matrix.Translation(x, y, 0)).linkTransformNode(
-        pivot,
-      );
-      return pivot;
-    }
-    const arm = joint("arm", 0.195 * s, 1.31),
-      leg = joint("leg", 0.104 * s, 0.77);
-    arm.rotation.z = s * 0.145;
-    lathe(
-      silk,
-      [
-        [-0.53, 0.126],
-        [-0.49, 0.128],
-        [-0.22, 0.086],
-        [0, 0.103],
-        [0.047, 0.087],
-        [0.075, 0.05],
-        [0.08, 0],
-      ],
-      arm,
-    );
-    lathe(
-      lining,
-      [
-        [-0.548, 0.105],
-        [-0.53, 0.105],
-      ],
-      arm,
-    );
-    oval(skin, -0.585, 0.099, 0.15, 0.11, 0, 0, arm);
-    place(
-      MeshBuilder.CreateCapsule("leg", { height: 0.72, radius: 0.078 }, scene),
-      hair,
-      -0.36,
-      0,
-      0,
-      leg,
-    );
-    oval(hair, -0.702, 0.154, 0.135, 0.265, 0, 0.04, leg);
-    return { s, arm, leg };
+  const set = (bone: string, x: number, y = 0, z = 0) =>
+    Quaternion.FromEulerAnglesToRef(x, y, z, pose[bone]);
+  const stats = (scene.metadata.hero = {
+    anim,
+    loader,
+    bones: rig.bones.length,
+    triangles: mesh.getTotalIndices() / 3,
+    ms: 0,
+    bytes: mesh.getTotalVertices() * 18 * 4 + mesh.getTotalIndices() * 2,
   });
-  let t = 0;
-  const dryColor = robe.diffuseColor.clone();
-  return (speed: number, air: boolean, dt: number, immersion = 0, wet = 0) => {
-    dryColor.scaleToRef(1 - 0.32 * wet, robe.diffuseColor);
-    body.rotation.x = immersion * 0.27;
-    t += dt * (speed ? 6 + speed * 0.97 : 2);
-    const swing = air ? 0.48 : Math.sin(t) * Math.min(0.74, speed * 0.14);
-    body.position.y = 0.007 * Math.sin(t);
-    coat.scaling.z = 0.74 + Math.abs(swing) * 0.53;
-    for (const { s, arm, leg } of limbs) {
-      arm.rotation.x =
-        immersion * (0.68 + 0.33 * Math.cos(t)) +
-        0.096 +
-        s * (swing * 0.82 + 0.045 * Math.cos(t));
-      leg.rotation.x = -s * swing;
+  let external:
+    | ((p: typeof pose, offsets: typeof pose, pelvis: number) => void)
+    | undefined;
+  if (__ASSETS__.includes("./assets/characters/hero.glb")) {
+    loader
+      .load(scene, shadow, root, anim)
+      .then((fn) => {
+        external = fn;
+        mesh.setEnabled(false);
+        loader.status = loader.status.replace("Loading", "Imported");
+      })
+      .catch((e) => (loader.status = "Stand-in · " + String(e).slice(0, 50)));
+  }
+  let pelvis = 0,
+    previous = 0,
+    lastAir = false,
+    fall = 0,
+    time = 0;
+  const tips = [new Strand(), new Strand(), new Strand(), new Strand()];
+  const feet = [
+    { y: 0, z: 0, lift: 0, pitch: 0, roll: 0 },
+    { y: 0, z: 0, lift: 0, pitch: 0, roll: 0 },
+  ];
+  function update(
+    p: CharacterController,
+    dt: number,
+    yaw: number,
+    pitch: number,
+  ) {
+    const start = performance.now(),
+      speed = p.speed,
+      turn = angle(previous, p.facing),
+      look = clamp(angle(p.facing, yaw), -0.86, 0.86);
+    previous = p.facing;
+    time += dt;
+    if (lastAir && !p.air) fall = Math.max(0.1, p.landed, p.peak - p.y);
+    else fall = Math.max(0, fall - 6 * dt);
+    anim.update(
+      dt,
+      speed,
+      p.air,
+      p.vy,
+      p.state === "swimming",
+      lastAir && !p.air ? fall : 0,
+      turn,
+    );
+    lastAir = p.air;
+    const w = anim.weights,
+      swim = w.swim,
+      air = w.jump + w.fall,
+      motion = w.walk + w.run + w.sprint;
+    const phase = anim.phase % 1,
+      stride =
+        1.28 + 1.06 * clamp((speed - 2) / 4) + 0.53 * clamp((speed - 6) / 2.5);
+    const sin = Math.sin(p.facing),
+      cos = Math.cos(p.facing);
+    const near =
+      Vector3.DistanceSquared(scene.activeCamera!.position, root.position) <
+      19 ** 2;
+    const direction = angle(p.facing, Math.atan2(p.vx, p.vz));
+    anim.setParam("forward", speed * Math.cos(direction));
+    anim.setParam("strafe", speed * Math.sin(direction));
+    let floor = 0.06;
+    for (let j = 0; j < 2; j++) {
+      const side = j * 2 - 1,
+        f = feet[j],
+        t = (phase + j * 0.5) % 1,
+        stance = 0.5 - 0.19 * (w.run + w.sprint);
+      const swing = clamp((t - stance) / (1 - stance));
+      f.z =
+        stride *
+        stance *
+        (t < stance
+          ? 0.5 - t / stance
+          : -0.5 + 0.5 - 0.5 * Math.cos(Math.PI * swing)) *
+        motion *
+        Math.cos(direction);
+      f.lift =
+        Math.sin(swing * Math.PI) *
+        (0.11 + 0.16 * w.run + 0.21 * w.sprint) *
+        motion;
+      const x = p.x + cos * side * 0.101 + sin * f.z,
+        z = p.z - sin * side * 0.101 + cos * f.z;
+      f.y = f.pitch = f.roll = 0;
+      if (near && !p.air && p.immersion < 0.1) {
+        const h = p.ground;
+        f.y = clamp(h(x, z) - h(p.x, p.z), -0.18, 0.18);
+        const dx = (h(x + 0.1, z) - h(x - 0.1, z)) * 5,
+          dz = (h(x, z + 0.1) - h(x, z - 0.1)) * 5;
+        f.pitch = -clamp(Math.atan(dx * sin + dz * cos), -0.58, 0.58);
+        f.roll = clamp(Math.atan(dx * cos - dz * sin), -0.48, 0.48);
+      }
+      floor = Math.min(floor, f.y + f.lift - Math.min(0.14, f.z * f.z * 0.66));
     }
-    return root;
-  };
+    const dip = clamp(
+      floor - 0.008 - M.squash * w.land * clamp(0.4 + fall * 0.2),
+      -0.175,
+      0.05,
+    );
+    pelvis += (dip - pelvis) * (1 - Math.exp(-dt * 24));
+    bones.hips.position = new Vector3(0, 0.88 + pelvis, 0);
+    const breath = 0.017 * Math.sin(time * 2.6),
+      lean = M.lean * clamp(speed / M.sprint) + 0.18 * w.stop + 0.25 * swim;
+    set("spine", breath + lean, look * 0.24, -clamp(turn * 0.47, -0.15, 0.15));
+    set("neck", -lean * 0.55, look * 0.15);
+    set("head", clamp(pitch * 0.23, -0.16, 0.19) - lean * 0.38, look * 0.58);
+    set("tie", 0.08 + tips[0].step(dt, speed * 0.44, -0.14) * 0.4);
+    set(
+      "hem",
+      0.06 +
+        tips[1].step(dt, speed * 0.5 + 0.6 * Math.sin(time * 5), -0.15) * 0.55,
+    );
+    for (let j = 0; j < 2; j++) {
+      const s = j * 2 - 1,
+        key = s < 0 ? "L" : "R",
+        f = feet[j];
+      const { hip, knee } = solve(0.797 + pelvis - f.y - f.lift, f.z);
+      const bend =
+        hip * (1 - air - swim) +
+        air * (-0.5 + s * 0.34) +
+        swim * Math.sin(phase * 6.28) * s * 0.52;
+      const flex =
+        knee * (1 - air - swim) + air * (0.77 + s * 0.25) + swim * 0.48;
+      set("thigh" + key, bend, 0, -Math.sin(direction) * motion * 0.12);
+      set("shin" + key, flex);
+      set("foot" + key, clamp(f.pitch - bend - flex, -0.78, 0.86), 0, f.roll);
+      const arm =
+        0.16 + s * Math.cos((phase - 0.18) * Math.PI * 2) * motion * 0.67;
+      set(
+        "arm" + key,
+        arm + swim * Math.cos(time * 4) * s,
+        0,
+        s * (0.045 + 0.36 * air + 0.87 * swim),
+      );
+      set("forearm" + key, -0.25 - 0.53 * (w.run + w.sprint) - 0.23 * air);
+      set("sleeve" + key, tips[2 + j].step(dt, arm * 5, 0.14) * 0.35);
+      set("eye" + key, 0, look * 0.18);
+    }
+    for (const [layer, a] of anim.actions) {
+      const k = a.weight * (layer === "additive" ? 0.35 : 1);
+      for (const b of a.mask ?? ["armR", "forearmR"]) {
+        if (!pose[b]) continue;
+        const q = Quaternion.RotationAxis(
+          Vector3.Right(),
+          -1.3 * Math.sin((Math.PI * a.time) / a.duration),
+        );
+        Quaternion.SlerpToRef(
+          pose[b],
+          layer === "additive" ? pose[b].multiply(q) : q,
+          k,
+          pose[b],
+        );
+      }
+    }
+    if (external) {
+      for (const key of ["head", "neck", "spine", "eyeL", "eyeR"])
+        offsets[key].copyFrom(pose[key]);
+      for (let j = 0; j < 2; j++) {
+        const key = j ? "R" : "L",
+          f = feet[j];
+        const flat = solve(0.797 - f.lift, f.z),
+          slope = solve(0.797 + pelvis - f.y - f.lift, f.z);
+        const k = near && !p.air && p.immersion < 0.1 ? 1 : 0;
+        const dh = (slope.hip - flat.hip) * k,
+          dk = (slope.knee - flat.knee) * k;
+        Quaternion.FromEulerAnglesToRef(dh, 0, 0, offsets["thigh" + key]);
+        Quaternion.FromEulerAnglesToRef(dk, 0, 0, offsets["shin" + key]);
+        Quaternion.FromEulerAnglesToRef(
+          f.pitch - dh - dk,
+          0,
+          f.roll,
+          offsets["foot" + key],
+        );
+      }
+      external(pose, offsets, pelvis);
+    } else for (const b of rig.bones) b.rotationQuaternion = pose[b.name];
+    mat.diffuseColor.set(1 - 0.26 * p.wet, 1 - 0.26 * p.wet, 1 - 0.26 * p.wet);
+    root.rotation.y = p.facing;
+    stats.ms = performance.now() - start;
+  }
+  return { root, anim, stats, update };
 }

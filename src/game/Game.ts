@@ -9,7 +9,7 @@ import { M } from "./config/movement";
 import { contact } from "./player/Contact";
 import { Engine, WebGPUEngine, Scene, Vector3 } from "@babylonjs/core";
 import { Heightfield, Survey } from "../sim/height";
-import { angle, CharacterController } from "../sim/motion";
+import { CharacterController } from "../sim/motion";
 import { CameraRig } from "./player/CameraRig";
 import { character } from "./player/CharacterModel";
 import { terrain } from "./world/TerrainMesh";
@@ -31,6 +31,7 @@ export class Game {
   setTimeScale(scale: number) {
     this.atmosphere.setTimeScale(scale);
   }
+  hero!: ReturnType<typeof character>;
   ready = false;
   loadMs = 0;
   rig!: CameraRig;
@@ -122,7 +123,7 @@ export class Game {
       this.lighting.phone,
     );
     const shade = contact(scene, (x, z) => h.at(x, z));
-    const animate = await character(scene, shadow);
+    const hero = (this.hero = character(scene, shadow));
     const p = (this.player = new CharacterController(
       (x, z) => h.at(x, z),
       vegetation.space,
@@ -138,7 +139,7 @@ export class Game {
       wasMoving = false;
     const last = new Vector3(p.x, p.y, p.z),
       next = last.clone();
-    const pose: PoseOffsets = { look: 0, lean: 0, squash: 0 };
+
     progress(88);
     engine.runRenderLoop(() => {
       const dt = Math.min(0.15, engine.getDeltaTime() / 1000);
@@ -157,19 +158,13 @@ export class Game {
         next.set(p.x, p.y, p.z);
         elapsed -= 1 / 60;
       }
-      const model = animate(p.speed, p.air, dt, p.immersion, p.wet);
+      const model = hero.root;
       Vector3.LerpToRef(last, next, elapsed * 60, model.position);
       model.position.y -= p.immersion;
       updateGround(model.position.x, model.position.z);
       vegetation.update(model.position, dt);
       shade(model.position);
-      pose.look = angle(p.facing, p.heading) * 0.32;
-      pose.lean = (M.lean * p.speed) / M.sprint;
-      pose.squash = M.squash * Math.min(1, p.recovery / 0.13);
-      model.rotation.y = p.facing;
-      if (model.metadata?.head) model.metadata.head.rotation.y = pose.look;
-      model.rotation.x = pose.lean;
-      model.scaling.y = 1 - pose.squash;
+      hero.update(p, dt, rig.yaw, rig.pitch);
       rig.update(p, model.position, dt, input.intent.b > 0.55);
       sun.position
         .copyFrom(model.position)
