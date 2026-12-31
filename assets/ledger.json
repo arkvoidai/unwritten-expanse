@@ -1,0 +1,222 @@
+[
+  {
+    "id": "world-channel",
+    "path": "public/world/channel.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-drainage",
+    "path": "public/world/drainage.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-folds",
+    "path": "public/world/folds.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-height",
+    "path": "public/world/height.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-karst",
+    "path": "public/world/karst.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Karst rendering"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-manifest",
+    "path": "public/world/manifest.json",
+    "kind": "json",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-masks",
+    "path": "public/world/masks.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-rivers",
+    "path": "public/world/rivers.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-views",
+    "path": "public/world/views.png",
+    "kind": "png",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Karst rendering"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-water",
+    "path": "public/world/water.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "World survey"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  }
+]

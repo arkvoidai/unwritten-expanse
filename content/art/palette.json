@@ -1,0 +1,9 @@
+{
+ "ink":{"value":"#172629","role":"Ink black","rule":"Body text and the closest silhouettes","on":["mist","paper","gold"]},
+ "jade":{"value":"#344E50","role":"Jade slate","rule":"Quiet labels, shaded timber and cloth","on":["paper","mist"]},
+ "mist":{"value":"#F5F6EF","role":"Mist white","rule":"Sky openings and reversed labels","on":["ink","jade","seal","scar"]},
+ "paper":{"value":"#EEEADB","role":"Rice paper","rule":"Reading surfaces and slip stock","on":["ink"]},
+ "gold":{"value":"#C6AD77","role":"Aged gold","rule":"Hairlines or worn bronze edges only","on":[]},
+ "seal":{"value":"#913932","role":"Cinnabar","rule":"One active mark or warning per view","on":["paper","mist"]},
+ "scar":{"value":"#554F64","role":"Scarred Ink","rule":"Redaction traces or their captions","on":["paper","mist"]}
+}

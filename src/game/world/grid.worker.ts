@@ -1,3 +1,4 @@
+import { expand } from "../../sim/survey";
 import { Water } from "../../sim/water";
 import { populate } from "../../sim/ecology";
 import { Heightfield } from "../../sim/height";
@@ -9,14 +10,16 @@ async function read(base: string, name: string) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 self.onmessage = async ({ data: base }) => {
-  const [{ n }, height, masks, channel, hydro, karst] = await Promise.all([
+  const rocks = read(base, "karst");
+  const [{ n }, height, drainage, channel, hydro] = await Promise.all([
     fetch(base + "manifest.json").then((r) => r.json()),
-    read(base, "height"),
-    read(base, "masks"),
+    read(base, "folds"),
+    read(base, "drainage"),
     read(base, "channel"),
     read(base, "water"),
-    read(base, "karst"),
   ]);
+  self.postMessage(38);
+  const masks = expand(height, drainage, n);
   const field = decode(height, masks, n);
   const h = new Heightfield(field.data, field.maps);
   const water = new Water(
@@ -24,13 +27,17 @@ self.onmessage = async ({ data: base }) => {
     (x, z) => h.at(x, z),
   );
   const survey = {
-    karst,
     channel,
     hydro,
     ...field,
     ...populate(h, 7543, 620, water),
   };
-  self.postMessage(survey, {
-    transfer: Object.values(survey).map((v) => v.buffer),
-  });
+  self.postMessage(49);
+  const karst = await rocks;
+  self.postMessage(
+    { ...survey, karst },
+    {
+      transfer: [karst.buffer, ...Object.values(survey).map((v) => v.buffer)],
+    },
+  );
 };

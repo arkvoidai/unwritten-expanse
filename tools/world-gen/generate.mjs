@@ -1,3 +1,4 @@
+import { layers, smoothGrid } from "../../src/sim/survey.ts";
 import { height, noise, clamp, random, spawn } from "../../src/sim/relief.ts";
 const smooth = (t) => t * t * (3 - 2 * t);
 export function relief(x, z, p) {
@@ -135,40 +136,9 @@ export function derive(q, n) {
     "rock",
     "forest",
   ];
-  const maps = names.map(() => new Uint8Array(size));
+  const maps = layers(q, n, flow);
   const rivers = [],
     visited = new Uint8Array(size);
-  const byte = (x) => Math.round(clamp(x) * 31) * 8;
-  for (let k = 0; k < size; k++) {
-    const x = ((k % n) - n / 2) * 2,
-      z = (Math.floor(k / n) - n / 2) * 2;
-    const a = x === -n ? k : k - 1,
-      b = x === n - 2 ? k : k + 1,
-      c = z === -n ? k : k - n,
-      d = z === n - 2 ? k : k + n;
-    const s =
-      (Math.atan(Math.hypot(q[a] - q[b], q[c] - q[d]) / 256) * 2) / Math.PI;
-    const curve = (q[a] + q[b] + q[c] + q[d] - 4 * q[k]) / 256;
-    const f = clamp(Math.log2(flow[k]) / 20),
-      y = q[k] / 64;
-    const wet =
-      0.43 +
-      0.58 * f +
-      0.37 * smooth(clamp((f - 0.35) * 3)) -
-      s * 0.29 +
-      curve * 0.1 +
-      0.22 * noise(x / 72, z / 76) +
-      0.085 * noise(x / 18, z / 17);
-    maps[0][k] = byte(s);
-    maps[1][k] = byte(0.5 + curve);
-    maps[2][k] = Math.round(255 * f);
-    maps[3][k] = byte(wet);
-    maps[4][k] = byte((y - 740) / 135 - s * 0.55);
-    maps[5][k] = byte((s - 0.26) * 3 + (y - 450) / 380 - curve * 0.22);
-    maps[6][k] = byte(
-      (wet + 0.33) * clamp((0.65 - s) * 3) * clamp((570 - y) / 290),
-    );
-  }
   for (let j = 0; j < end; j++) {
     let k = queue[j];
     if (flow[k] < 400 || visited[k]) continue;
@@ -181,7 +151,7 @@ export function derive(q, n) {
     }
     if (line.length >= 6) rivers.push(line);
   }
-  maps[3].set(smoothGrid(maps[3], n, 3));
+
   return { names, maps, rivers, flow, down };
 }
 export function generate(n, p, log = () => {}) {
@@ -211,31 +181,4 @@ export function generate(n, p, log = () => {}) {
     return Math.round(clamp(y, 0, 1023) * 64);
   });
   return { q, ...derive(q, n) };
-}
-
-// Separable box filter with clamped boundary samples.
-function smoothGrid(input, n, r) {
-  const tmp = new Float32Array(input.length),
-    out = new Float32Array(input.length);
-  for (let j = 0; j < n; j++) {
-    let sum = 0;
-    for (let i = -r; i < n; i++) {
-      if (i === -r)
-        for (let k = -r; k < r; k++)
-          sum += input[j * n + clamp(i + k, 0, n - 1)];
-      sum += input[j * n + clamp(i + r, 0, n - 1)];
-      if (i >= 0) tmp[i * n + j] = sum / (2 * r + 1);
-      sum -= input[j * n + clamp(i - r, 0, n - 1)];
-    }
-  }
-  for (let j = 0; j < n; j++) {
-    let sum = 0;
-    for (let k = -r; k < r; k++) sum += tmp[j * n + Math.max(k, 0)];
-    for (let i = 0; i < n; i++) {
-      sum += tmp[j * n + Math.min(i + r, n - 1)];
-      out[i * n + j] = sum / (2 * r + 1);
-      sum -= tmp[j * n + Math.max(0, i - r)];
-    }
-  }
-  return out;
 }
