@@ -1,3 +1,4 @@
+import { slicer } from "../../slice";
 import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
 import { random } from "../../../sim/height";
 import { heights } from "../../../sim/ecology";
@@ -12,6 +13,7 @@ export async function atlas(scene: Scene) {
   );
   const c = texture.getContext() as unknown as CanvasRenderingContext2D,
     r = random(124);
+  const pause = slicer();
   function tile(i: number) {
     c.restore();
     c.save();
@@ -49,6 +51,7 @@ export async function atlas(scene: Scene) {
     c.fill();
   }
   for (const i of [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+    await pause();
     tile(i);
     c.fillStyle = [
       "#705441",
@@ -83,6 +86,7 @@ export async function atlas(scene: Scene) {
     }
   }
   for (const i of [1, 2, 3, 15, 16, 17]) {
+    await pause();
     tile(i);
     const fir = i === 1,
       fern = i === 15;
@@ -123,6 +127,7 @@ export async function atlas(scene: Scene) {
       const img = new Image();
       img.src = file;
       await img.decode();
+      await pause();
       tile(i);
       c.clearRect(0, 0, 256, 256);
       c.drawImage(img, 0, 0, 256, 256);
@@ -137,6 +142,7 @@ export async function atlas(scene: Scene) {
     const shape = tree(k, 1, 1),
       p = shape.positions;
     for (let a = 0; a < 8; a++) {
+      await pause();
       tile(24 + 8 * k + a);
       const angle = (a * Math.PI) / 4,
         cx = Math.cos(angle),

@@ -1,3 +1,4 @@
+import { slicer } from "../slice";
 import {
   Color3,
   LoadAssetContainerAsync,
@@ -111,7 +112,12 @@ function readMesh(
 }
 function cards(scene: Scene) {
   const m = new CustomMaterial("Octahedral limestone", scene);
-  const t = new Texture("./world/views.png", scene, false, false);
+  const t = new Texture(
+    "./world/views.png?v=" + __WORLD__,
+    scene,
+    false,
+    false,
+  );
   t.hasAlpha = true;
   m.diffuseTexture = t;
   m.transparencyMode = Material.MATERIAL_ALPHATEST;
@@ -170,7 +176,10 @@ export async function karst(
     choice: number;
     view: number;
   }[] = [];
+  const pause = slicer();
+  const rock = scene.metadata.device.config.rock;
   for (const [id, mark] of marks.entries()) {
+    await pause();
     const small = !mark.radius;
     const meshes: Mesh[] = [];
     const file = __ASSETS__.find((f) =>
@@ -348,11 +357,11 @@ export async function karst(
             : d < 540
               ? 2
               : 3
-        : d < (phone ? 80 : 135)
+        : d < rock[0]
           ? 0
-          : d < (phone ? 331 : 410)
+          : d < rock[1]
             ? 1
-            : distance < (phone ? 400 : 800)
+            : distance < rock[2]
               ? 2
               : 3;
       if (o.choice !== level) {

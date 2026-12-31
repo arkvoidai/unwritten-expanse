@@ -137,7 +137,13 @@ export function reach(
 ) {
   const { mat, meshes, impact } = surface(scene, water, h, state, phone);
   const reeds = banks(scene, h, water);
-  const spray = particles(scene, "spray", phone ? 180 : 390, 5.2, 1.75);
+  const spray = particles(
+    scene,
+    "spray",
+    scene.metadata.device.config.particles,
+    5.2,
+    1.75,
+  );
   spray.emitter = impact;
   spray.minEmitBox.set(-6, 0, -2);
   spray.maxEmitBox.set(6, 1, 1);
@@ -223,7 +229,12 @@ export function reach(
     }
     const distance = Vector3.Distance(c, impact);
     audio.roar = Math.max(0, 1 - distance / 140);
-    spray.emitRate = distance < 480 ? (phone ? 84 : 165) : 0;
+    spray.emitRate =
+      distance < 480
+        ? scene.metadata.device.config.particles *
+          0.44 *
+          (scene.metadata.device.adapt.group >= 3 ? 0.5 : 1)
+        : 0;
     const s = state.current;
     for (const system of [spray, splash, bubbles]) {
       const a = system === spray ? 0.36 : 0.73;

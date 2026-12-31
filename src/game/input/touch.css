@@ -74,3 +74,41 @@ aside input {
 aside button {
   min-height: 37px;
 }
+aside {
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+  max-width: min(
+    430px,
+    calc(100vw - 42px - env(safe-area-inset-right) - env(safe-area-inset-left))
+  );
+  max-height: calc(
+    100dvh - 42px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  overscroll-behavior: contain;
+}
+aside,
+aside * {
+  touch-action: pan-y;
+}
+aside input {
+  touch-action: none;
+}
+aside pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+aside canvas {
+  width: 240px;
+  height: 32px;
+}
+aside select {
+  min-height: 40px;
+  margin-right: 4px;
+}
+#jump {
+  right: calc(max(5vw, 24px) + env(safe-area-inset-right));
+}
+#sprint {
+  right: calc(max(5vw, 24px) + 70px + env(safe-area-inset-right));
+}

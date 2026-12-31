@@ -9,14 +9,15 @@ export class Ring {
   row = 0;
   x = Infinity;
   z = Infinity;
+  reduced = false;
   step: number;
   radius: number;
   constructor(
     readonly h: Heightfield,
     readonly batches: Batch[],
-    phone: boolean,
+    spacing: number,
   ) {
-    this.step = phone ? 0.57 : 0.45;
+    this.step = spacing;
     this.radius = Math.ceil(29 / this.step);
   }
   start(x: number, z: number) {
@@ -34,6 +35,7 @@ export class Ring {
         z = (j + hash(j + 33, i)) * step;
       const d = Math.sqrt((x - this.x * step) ** 2 + (z - this.z * step) ** 2);
       if (
+        (this.reduced && d > 9 && t > 0.65) ||
         d > 28 ||
         (h.water && h.water.bankDistance(x, z) < 2) ||
         (Math.abs(z - spawn) < 75 &&

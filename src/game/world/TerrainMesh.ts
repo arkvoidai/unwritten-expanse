@@ -70,8 +70,7 @@ export async function terrain(
   progress: (n: number) => void,
 ) {
   const focus = new Vector2(0, spawn),
-    phone = matchMedia("(pointer:coarse)").matches,
-    factor = phone ? 1.5 : 2;
+    factor = scene.metadata.device.config.terrain;
   const material = await stoneAndGrass(scene, survey, focus, factor);
   progress(56);
   const active = new Map<number, Patch>(),
@@ -94,6 +93,8 @@ export async function terrain(
         p.mesh.setEnabled(false);
         pool.push(p);
       }
+    while (pool.length > 24 + tiles.size - active.size)
+      pool.pop()!.mesh.dispose();
     for (const [key, t] of tiles)
       if (!active.has(key)) {
         const patch = pool.pop() ?? new Patch(scene);

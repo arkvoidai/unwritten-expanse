@@ -191,6 +191,12 @@ export class Input {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     window.addEventListener("blur", reset);
+    const regain = () => {
+      if (!document.hidden && lock) void wake();
+    };
+    document.addEventListener("visibilitychange", regain);
+    window.addEventListener("pageshow", regain);
+    document.addEventListener("resume", regain);
     document.addEventListener("visibilitychange", reset);
     window.addEventListener("lostpointercapture", up);
     window.addEventListener("orientationchange", reset);
