@@ -6,7 +6,7 @@ export function version(text: string) {
 export function cacheBuild(dir: string, world: string) {
   const index = readFileSync(dir + "/index.html", "utf8");
   const core = readdirSync(dir + "/assets")
-    .filter((n) => /^(index|Game|grid.worker)-.*\.(js|css)$/.test(n))
+    .filter((n) => /^(index|Game|grid.worker|tile.worker)-.*\.(js|css)$/.test(n))
     .map((n) => "/assets/" + n);
   const terrain = [
     "folds.bin",

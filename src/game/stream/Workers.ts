@@ -16,6 +16,12 @@ export class Workers {
         const w = new Worker(new URL("./tile.worker.ts", import.meta.url), {
           type: "module",
         });
+        // A module can fail before its first job, especially on a cached revisit.
+        w.onerror = (e) => {
+          e.preventDefault();
+          this.free = this.free.filter((worker) => worker !== w);
+          w.terminate();
+        };
         const grid = field.slice();
         w.postMessage({ grid }, [grid.buffer]);
         this.free.push(w);
@@ -36,7 +42,17 @@ export class Workers {
       const w = this.free.pop()!,
         task = this.backlog.shift()!;
       this.running++;
+      const fail = () => {
+        this.running--;
+        w.terminate();
+        this.backlog.unshift(task);
+        this.pump();
+      };
+      const timeout = setTimeout(fail, 5000);
       w.onmessage = (e) => {
+        clearTimeout(timeout);
+        w.onmessage = null;
+        w.onerror = null;
         this.running--;
         this.free.push(w);
         task.done(e.data);
@@ -44,17 +60,14 @@ export class Workers {
       };
       w.onerror = (e) => {
         e.preventDefault();
-        this.running--;
-        w.terminate();
-        this.backlog.unshift(task);
-        this.pump();
+        clearTimeout(timeout);
+        fail();
       };
       try {
         w.postMessage({ cell: task.cell });
       } catch {
-        this.running--;
-        w.terminate();
-        this.backlog.unshift(task);
+        clearTimeout(timeout);
+        fail();
       }
     }
   }
