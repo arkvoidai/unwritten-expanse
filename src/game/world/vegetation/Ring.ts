@@ -37,6 +37,7 @@ export class Ring {
       if (
         (this.reduced && d > 9 && t > 0.65) ||
         d > 28 ||
+        h.excluded(x, z) ||
         (h.water && h.water.bankDistance(x, z) < 2) ||
         (Math.abs(z - spawn) < 75 &&
           Math.abs(x - 2 * Math.sin(z / 6)) < 1 + t * 0.98) ||

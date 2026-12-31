@@ -141,7 +141,11 @@ export function populate(
       offsets[t] = count;
       for (let j = start; j < offsets[t + 1]; j++) {
         const i = j * stride;
-        if (water.bankDistance(rows[i], rows[i + 2]) < 4) continue;
+        if (
+          water.bankDistance(rows[i], rows[i + 2]) < 4 ||
+          h.excluded(rows[i], rows[i + 2])
+        )
+          continue;
         for (let k = 0; k < stride; k++) rows[count * stride + k] = rows[i + k];
         count++;
       }
