@@ -1,6 +1,6 @@
 import { axes, Intent } from "../../sim/motion";
 import { M } from "../config/movement";
-import "./touch.css";
+
 export class Input {
   keys = new Set<string>();
   x = 0;

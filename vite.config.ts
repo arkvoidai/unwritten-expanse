@@ -1,3 +1,4 @@
+import { arrival } from "./tools/arrival";
 import { cacheBuild, version } from "./tools/cache";
 import { readFileSync } from "node:fs";
 const world = version(readFileSync("public/assets/manifest.json", "utf8"));
@@ -36,6 +37,7 @@ export default {
   base: "./",
   build: { target: "es2022" },
   define: {
+    __ARRIVAL__: JSON.stringify(arrival()),
     __WORLD__: JSON.stringify(world),
     __ASSETS__: JSON.stringify([
       ...files("terrain"),
