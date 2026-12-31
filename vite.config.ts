@@ -1,7 +1,18 @@
+import { createRequire } from "node:module";
 import { mkdirSync, copyFileSync, readdirSync } from "node:fs";
 const files = (dir: string) =>
   readdirSync("public/assets/" + dir).map((f) => "./assets/" + dir + "/" + f);
 export default {
+  resolve: {
+    alias: [
+      {
+        find: /^heroMeshopt/,
+        replacement: createRequire(import.meta.url).resolve(
+          "meshoptimizer/decoder.cjs",
+        ),
+      },
+    ],
+  },
   plugins: [
     {
       name: "static-art-route",

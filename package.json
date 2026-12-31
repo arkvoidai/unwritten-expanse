@@ -9,8 +9,9 @@
     "test:e2e": "playwright test",
     "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs",
     "tokens": "node tools/tokens.mjs",
-    "asset-check": "node tools/asset-check/index.mjs",
-    "verify": "pnpm tokens && pnpm asset-check && pnpm test && tsc --noEmit && vite build && playwright test tests/art.spec.ts"
+    "asset-check": "node tools/hero/manifest.mjs && node tools/asset-check/index.mjs",
+    "verify": "pnpm tokens && pnpm asset-check && pnpm test && tsc --noEmit && vite build && playwright test tests/art.spec.ts",
+    "assets:optimize": "node tools/hero/optimize.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.56.2",
@@ -18,11 +19,20 @@
     "@babylonjs/materials": "^8.56.2"
   },
   "devDependencies": {
+    "@babylonjs/ktx2decoder": "8.56.2",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pngjs": "^6.0.5",
+    "basis_universal": "1.16.4-1",
+    "draco3dgltf": "^1.5.9",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "^1.3.0",
     "pngjs": "^7.0.0",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
     "vitest": "^4.1.12"

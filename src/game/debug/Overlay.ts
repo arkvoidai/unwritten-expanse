@@ -22,6 +22,20 @@ export function overlay(
   document.body.append(panel);
   const out = panel.querySelector("pre")!,
     [copy, capture, pause, bias, splits] = panel.querySelectorAll("button");
+  const credits = document.createElement("button"),
+    rights = document.createElement("pre");
+  credits.textContent = "Credits";
+  rights.hidden = true;
+  rights.style.whiteSpace = "pre-wrap";
+  rights.style.overflowWrap = "anywhere";
+  panel.append(credits, rights);
+  credits.onclick = async () => {
+    rights.hidden = !rights.hidden;
+    if (!rights.hidden && !rights.textContent)
+      rights.textContent = await fetch("./assets/credits.txt")
+        .then((r) => r.text())
+        .catch(() => "Credits unavailable");
+  };
   const slider = panel.querySelector("input")!;
   const freeze = () => {
     clock.setTimeScale(0);
@@ -86,6 +100,8 @@ export function overlay(
       v.instances + " plants · " + v.triangles + " tris",
       v.cpu.toFixed(2) + " ms flora · peak " + v.peak.toFixed(2),
       m.scale.toFixed(2) + "× resolution",
+      scene.metadata.hero?.loader.status,
+      scene.metadata.hero?.anim.history.slice(-5).join(" → "),
       reason,
       scene.metadata.textureFallback ? "Vertex fallback" : "",
     ]

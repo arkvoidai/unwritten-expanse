@@ -93,9 +93,13 @@ export const AssetLedgerSchema = {
           verified ||
             (a.source === "procedural" &&
               a.maturityLevel < "L3" &&
-              /^public\/world\/(?:(?:height|masks|folds|drainage|channel|karst|water|rivers)\.bin|manifest\.json|views\.png)$/.test(
-                a.path,
-              ) &&
+              ([
+                "public/assets/manifest.json",
+                "public/assets/credits.txt",
+              ].includes(a.path) ||
+                /^public\/world\/(?:(?:height|masks|folds|drainage|channel|karst|water|rivers)\.bin|manifest\.json|views\.png)$/.test(
+                  a.path,
+                )) &&
               a.author === "The Unwritten Expanse project"),
           "unverified licence",
         );

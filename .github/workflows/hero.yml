@@ -1,0 +1,41 @@
+name: Optimise hero
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Embedded GLB under incoming/
+        required: true
+        default: incoming/traveller.glb
+      yaw:
+        description: Y-axis correction in degrees
+        default: '0'
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Validate input and compress
+        env:
+          INPUT: ${{ inputs.file }}
+          YAW_DEGREES: ${{ inputs.yaw }}
+        run: |
+          [[ "$INPUT" =~ ^incoming/[A-Za-z0-9_-]+\.glb$ && ! -L "$INPUT" ]]
+          [[ "$(realpath "$INPUT")" == "$PWD/$INPUT" ]]
+          pnpm assets:optimize "$INPUT" "$RUNNER_TEMP/hero"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hero
+          path: ${{ runner.temp }}/hero/*.glb
+          if-no-files-found: error
