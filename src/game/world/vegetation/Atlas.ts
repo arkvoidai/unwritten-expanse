@@ -1,3 +1,4 @@
+import { surfaceURL } from "../../materials/library";
 import { slicer } from "../../slice";
 import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
 import { random } from "../../../sim/height";
@@ -85,33 +86,59 @@ export async function atlas(scene: Scene) {
       if (i === 0 && r() < 0.08) leaf(x, y, 4 * r(), 7 * r(), r(), "#aab09972");
     }
   }
-  for (const i of [1, 2, 3, 15, 16, 17]) {
+  const silhouettes = new Image();
+  silhouettes.src = surfaceURL("fronds.png");
+  await silhouettes.decode();
+  for (const [index, row] of [
+    [15, 2],
+    [14, 5],
+  ]) {
+    tile(index);
+    c.clearRect(0, 0, 256, 256);
+    c.drawImage(silhouettes, 0, row * 256, 256, 256, 0, 0, 256, 256);
+  }
+  for (const i of [1, 2, 3, 16, 17]) {
     await pause();
     tile(i);
-    const fir = i === 1,
-      fern = i === 15;
+    const fir = i === 1;
     const palette = fir
       ? ["#2b4735", "#445b3f", "#55684a", "#293d31"]
       : i === 3
         ? ["#84924b", "#718740", "#547339"]
         : ["#596930", "#455531", "#7d8c41", "#68783e"];
-    for (let j = 0; j < (fern ? 1 : fir ? 10 : 8); j++) {
-      const x = fern ? 128 : 18 + 220 * r(),
-        y = fern ? 9 : 21 + r() * 95;
-      line(128, 250, x, y, fern ? 4 : 3, "#655937");
+    for (let j = 0; j < (fir ? 10 : 8); j++) {
+      const x = 18 + 220 * r(),
+        y = 21 + r() * 95;
+      line(128, 250, x, y, 3, "#655937");
       for (let q = 0; q < (fir ? 115 : 38); q++) {
-        const t = fern ? q / 38 : r(),
+        const t = r(),
           a = 128 + (x - 128) * t,
           b = 250 + (y - 250) * t,
           sign = q % 2 ? 1 : -1;
         const len =
-          (fern ? 46 : fir ? 23 : i === 3 ? 32 : 14) *
-          (0.55 + 0.64 * r()) *
-          (1 - 0.56 * t);
+          (fir ? 23 : i === 3 ? 32 : 14) * (0.55 + 0.64 * r()) * (1 - 0.56 * t);
+        if (i === 16 || i === 17) {
+          c.save();
+          c.translate(a + sign * 0.78 * len, b - 0.63 * len);
+          c.rotate(sign * 0.94 + r() * 0.37);
+          c.drawImage(
+            silhouettes,
+            0,
+            0,
+            256,
+            256,
+            -len,
+            -len,
+            2 * len,
+            2 * len,
+          );
+          c.restore();
+          continue;
+        }
         leaf(
           a + sign * 0.78 * len,
           b + (i === 3 ? 0.6 : -0.63) * len,
-          fir ? 2 : fern ? 6 : i === 3 ? 4 : len * 0.66,
+          fir ? 2 : i === 3 ? 4 : len * 0.66,
           len,
           sign * (i === 3 ? -0.89 : 0.94) + r() * 0.37,
           palette[Math.floor(r() * palette.length)],

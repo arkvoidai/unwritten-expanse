@@ -1,3 +1,4 @@
+import { initSurfaces } from "./materials/library";
 import type { Arrival } from "./Arrival";
 import { StreamingManager } from "../sim/stream";
 import { Lands } from "./stream/Lands";
@@ -114,7 +115,10 @@ export class Game {
       { sun, shadow } = (this.lighting = dawn(scene, this.atmosphere));
     if (navigator.webdriver) this.setTimeScale(0);
     const hero = (this.hero = character(scene, shadow));
-    const survey = await grid;
+    const [survey] = await Promise.all([
+      grid,
+      initSurfaces(scene, this.atmosphere),
+    ]);
     scene.metadata.times = Reflect.get(survey, "times");
     const h = (this.field = new Heightfield(survey.data, survey.maps));
 

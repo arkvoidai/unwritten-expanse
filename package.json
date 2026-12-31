@@ -7,12 +7,13 @@
     "build": "pnpm world:gen && pnpm tokens && pnpm asset-check && tsc --noEmit && vite build",
     "test": "vitest run src tools",
     "test:e2e": "playwright test",
-    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs",
+    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs && pnpm textures:gen",
     "tokens": "node tools/tokens.mjs",
     "asset-check": "node tools/hero/manifest.mjs && node tools/asset-check/index.mjs",
     "verify": "pnpm tokens && pnpm asset-check && pnpm test && tsc --noEmit && vite build && playwright test tests/art.spec.ts",
     "assets:optimize": "node tools/hero/optimize.mjs",
-    "budget": "node tools/budget.mjs && playwright test tests/perf.spec.ts"
+    "budget": "node tools/budget.mjs && playwright test tests/perf.spec.ts",
+    "textures:gen": "node --experimental-strip-types tools/texture-gen/index.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.56.2",

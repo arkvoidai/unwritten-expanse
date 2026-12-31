@@ -1,6 +1,6 @@
 import { arrival } from "./tools/arrival";
 import { cacheBuild, version } from "./tools/cache";
-import { readFileSync } from "node:fs";
+import { rmSync, readFileSync } from "node:fs";
 const world = version(readFileSync("public/assets/manifest.json", "utf8"));
 import { createRequire } from "node:module";
 import { mkdirSync, copyFileSync, readdirSync } from "node:fs";
@@ -21,6 +21,9 @@ export default {
     {
       name: "static-art-route",
       writeBundle({ dir = "dist" }: { dir?: string }) {
+        // Full source masks are retained in public/world for generators and tests.
+        // The browser reconstructs them from folds and drainage.
+        rmSync(dir + "/world/masks.bin", { force: true });
         cacheBuild(dir, world);
         mkdirSync(dir + "/dev/art-bible", { recursive: true });
         copyFileSync(dir + "/index.html", dir + "/dev/art-bible/index.html");
@@ -37,6 +40,9 @@ export default {
   base: "./",
   build: { target: "es2022" },
   define: {
+    __BASIS__: JSON.stringify(
+      JSON.parse(readFileSync("public/world/surfaces.json", "utf8")).ktx,
+    ),
     __ARRIVAL__: JSON.stringify(arrival()),
     __WORLD__: JSON.stringify(world),
     __ASSETS__: JSON.stringify([

@@ -11,5 +11,15 @@
   "world-water",
   "asset-index",
   "credits",
-  "world-reach"
+  "world-reach",
+  "surface-colour1024-webp",
+  "surface-relief1024-webp",
+  "surface-orm1024-webp",
+  "surface-colour1024-ktx2",
+  "surface-colour2048-webp",
+  "surface-relief2048-webp",
+  "surface-orm2048-webp",
+  "surface-colour2048-ktx2",
+  "surface-fronds-png",
+  "surface-surfaces-json"
 ]

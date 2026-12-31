@@ -51,8 +51,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 3837895,
-    "hash": "64485d4ed6eefac14fa0c70a4edac8c32c3a37b7d584c60590c717ac24d1e6b3"
+    "size": 3867693,
+    "hash": "f17529f6462ab2d02ba7b7f2eff0c5974b9417c79e0bbb61143f09f0af8b11a9"
   },
   {
     "id": "world-manifest",
@@ -95,8 +95,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 1060081,
-    "hash": "23da70e2be3cb9b3cc402105c5401c36129034902d874671ac8e734518326e32"
+    "size": 1059500,
+    "hash": "c58f0a048e54ee71d1f3893d78ce875d00fdc47a81d612b34b01c7d9ed6bf744"
   },
   {
     "id": "world-water",
@@ -119,5 +119,115 @@
     "attribution": "",
     "size": 1758841,
     "hash": "d47b42f447e289cfa9746c0a39aa06efcdf9d3c4e3b63720bbe0321a203bb3c0"
+  },
+  {
+    "id": "surface-colour1024-webp",
+    "path": "world/colour1024.webp",
+    "type": "webp",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 241986,
+    "hash": "09a8febb4e8e4674935e61d80df3ce7df30fbdc06053da10a5a4dea593784681"
+  },
+  {
+    "id": "surface-relief1024-webp",
+    "path": "world/relief1024.webp",
+    "type": "webp",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 470624,
+    "hash": "b9679ecb4e83661151514a694402b184a3ace408293688c757e8a3d69f1b7a10"
+  },
+  {
+    "id": "surface-orm1024-webp",
+    "path": "world/orm1024.webp",
+    "type": "webp",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 77832,
+    "hash": "cd69f6c0cb64cdbce775d07f2b22e8cc85d6ffd91c820eda34903db7178e4ddf"
+  },
+  {
+    "id": "surface-colour1024-ktx2",
+    "path": "world/colour1024.ktx2",
+    "type": "ktx2",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 205835,
+    "hash": "7e5eba44602c7e699858dbe14146177d0e444e25c030d41561c65487366b087e"
+  },
+  {
+    "id": "surface-colour2048-webp",
+    "path": "world/colour2048.webp",
+    "type": "webp",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 542600,
+    "hash": "19a3f81238b9790bf3268a21924259221c5efe5cca7e9eadcb22c676e952b40d"
+  },
+  {
+    "id": "surface-relief2048-webp",
+    "path": "world/relief2048.webp",
+    "type": "webp",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 1556164,
+    "hash": "344654bcdc2442e360c835f1849262d089670c3399c37f24f3ffcb584b1f1d7d"
+  },
+  {
+    "id": "surface-orm2048-webp",
+    "path": "world/orm2048.webp",
+    "type": "webp",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 218134,
+    "hash": "0a6ded6cf8ae7dbacfc08225759a08bcf214c9336bd36e917f046686d0dd6b18"
+  },
+  {
+    "id": "surface-colour2048-ktx2",
+    "path": "world/colour2048.ktx2",
+    "type": "ktx2",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 774614,
+    "hash": "3f6f2fa05d9f50080cc017c4a42a73f8331a4036afc58caaf24e157745b82ac0"
+  },
+  {
+    "id": "surface-fronds-png",
+    "path": "world/fronds.png",
+    "type": "png",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 516247,
+    "hash": "49423838ec6636f0b262e37aaa2815f952b537dcd1244552bd1502d608eea629"
+  },
+  {
+    "id": "surface-surfaces-json",
+    "path": "world/surfaces.json",
+    "type": "json",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 570,
+    "hash": "54a2d5fe1668af18e74fd2d9cd36043c067c90d80939e6a94b4fcc00b3817278"
   }
 ]

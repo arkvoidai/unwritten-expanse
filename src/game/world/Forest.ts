@@ -1,10 +1,9 @@
+import { material } from "../materials/library";
 import { slicer } from "../slice";
 import {
   Scene,
   MeshBuilder,
   Matrix,
-  Color3,
-  StandardMaterial,
   ShadowGenerator,
   CascadedShadowGenerator,
   Vector3,
@@ -107,10 +106,8 @@ export async function forest(
               scene,
             );
       if (log) mesh.bakeTransformIntoVertices(Matrix.Translation(0, 4, 0));
-      const mat = new StandardMaterial(species[k], scene);
-      mat.diffuseColor = Color3.FromHexString(log ? "#67513a" : "#938e82");
-      mat.specularColor = Color3.Black();
-      mesh.material = mat;
+      mesh.material = material(scene, log ? "bark" : "limestone", !log);
+      mesh.receiveShadows = true;
       shadow.addShadowCaster(mesh);
       ground.push(new Batch(mesh, 260, k));
     }

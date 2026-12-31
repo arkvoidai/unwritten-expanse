@@ -22,5 +22,7 @@ jobs:
         run: pnpm budget
       - name: Check service worker, lifecycle and context recovery
         run: pnpm exec playwright test tests/recovery.spec.ts tests/startup.spec.ts
+      - name: Check material close-ups across all tiers
+        run: pnpm exec playwright test tests/materials.spec.ts
       - name: Check diagonal streaming, surface coverage and resource recovery
         run: pnpm exec playwright test tests/stream.spec.ts
