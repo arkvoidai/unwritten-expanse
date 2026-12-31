@@ -54,6 +54,7 @@ export class Batch {
     readonly cap: number,
     readonly kind: number,
   ) {
+    this.cap = cap = Math.ceil(cap);
     this.matrices = new Float32Array(cap * 16);
     this.info = new Float32Array(cap * 4);
     mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);

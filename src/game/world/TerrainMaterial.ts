@@ -1,3 +1,4 @@
+import { slicer } from "../slice";
 import { Color3, RawTexture, Scene, Texture, Vector2 } from "@babylonjs/core";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { noise, random, Survey } from "../../sim/height";
@@ -35,13 +36,15 @@ async function atlas(scene: Scene) {
   const colour = new Uint8ClampedArray(16 * n * n),
     detail = new Uint8ClampedArray(colour.length),
     rng = random(98);
+  const pause = slicer();
   for (let j = 0; j < 4; j++) {
     const [a, b, o] = await Promise.all(
       ["albedo", "normal", "orm"].map((k) =>
         imagePixels(layers[j], k, n).catch(() => undefined),
       ),
     );
-    for (let y = 0; y < n; y++)
+    for (let y = 0; y < n; y++) {
+      if (!(y % 32)) await pause();
       for (let x = 0; x < n; x++) {
         const k = 4 * (x + n * y),
           i = 4 * (x + (j % 2) * n + (y + (j >> 1) * n) * 2 * n);
@@ -59,6 +62,7 @@ async function atlas(scene: Scene) {
         detail[i + 2] = b?.[k + 2] ?? 248;
         detail[i + 3] = 255;
       }
+    }
   }
   return [colour, detail].map((d) =>
     RawTexture.CreateRGBATexture(

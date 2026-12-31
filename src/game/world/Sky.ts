@@ -21,18 +21,19 @@ export function dawn(scene: Scene, state: AtmosphereState) {
   scene.fogMode = Scene.FOGMODE_EXP2;
   const ambient = new HemisphericLight("sky", Vector3.Up(), scene);
   const sun = new DirectionalLight("key", new Vector3(0.2, -0.25, -0.9), scene);
-  const phone = matchMedia("(pointer:coarse)").matches;
+  const q = scene.metadata.device.config,
+    phone = q.water === "mobile";
   let shadow: ShadowGenerator;
   try {
     if (!CascadedShadowGenerator.IsSupported) throw Error("CSM unsupported");
     const csm = new CascadedShadowGenerator(
-      phone ? 1024 : 1536,
+      q.map,
       sun,
       true,
       scene.activeCamera,
     );
-    csm.numCascades = phone ? 3 : 4;
-    csm.shadowMaxZ = phone ? 150 : 400;
+    csm.numCascades = q.cascades;
+    csm.shadowMaxZ = q.range;
     csm.lambda = 0.78;
     csm.stabilizeCascades = true;
     csm.cascadeBlendPercentage = 0.14;
@@ -43,7 +44,7 @@ export function dawn(scene: Scene, state: AtmosphereState) {
     sun.shadowFrustumSize = 192;
     sun.shadowMinZ = 1;
     sun.shadowMaxZ = 450;
-    shadow = new ShadowGenerator(1024, sun);
+    shadow = new ShadowGenerator(q.map, sun);
   }
   shadow.usePercentageCloserFiltering = true;
   shadow.filteringQuality = phone

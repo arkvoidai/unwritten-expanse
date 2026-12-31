@@ -91,7 +91,7 @@ export function character(scene: Scene, shadow: ShadowGenerator) {
       cos = Math.cos(p.facing);
     const near =
       Vector3.DistanceSquared(scene.activeCamera!.position, root.position) <
-      19 ** 2;
+      scene.metadata.device.config.ik ** 2;
     const direction = angle(p.facing, Math.atan2(p.vx, p.vz));
     anim.setParam("forward", speed * Math.cos(direction));
     anim.setParam("strafe", speed * Math.sin(direction));

@@ -1,3 +1,4 @@
+import { slicer } from "../slice";
 import {
   Scene,
   MeshBuilder,
@@ -31,8 +32,10 @@ export async function forest(
     foliage = await leaves(scene, state);
   const solids = new Trunks(data);
   if (scene.metadata.rockSpace) solids.space = scene.metadata.rockSpace;
-  const multiplier = phone ? 1 : 2;
-  const radii = phone ? [11, 27, 67, 250] : [16, 39, 97, 600];
+  const { config: q, adapt } = scene.metadata.device;
+  const multiplier = q.density;
+  const pause = slicer();
+  const radii = q.radii;
   const detailed: Batch[] = [],
     distant: Batch[] = [],
     ground: Batch[] = [],
@@ -46,6 +49,7 @@ export async function forest(
   for (let k = 0; k < 5; k++)
     for (let l = 0; l <= 4; l++)
       for (let v = 0; v < 3; v++) {
+        await pause();
         const name = species[k] + "_" + v + "_LOD" + l;
         const mesh = meshFrom(
           scene,
@@ -54,7 +58,11 @@ export async function forest(
           foliage.m,
           assets.get(name),
         );
-        const b = new Batch(mesh, [12, 40, 165, 1600, 3400][l] * multiplier, k);
+        const b = new Batch(
+          mesh,
+          [12, 40, 165, 1600, 3400][l] * Math.ceil(multiplier),
+          k,
+        );
         if (l === 1) {
           mesh.metadata = { proxy: true };
           shadow.addShadowCaster(mesh);
@@ -108,7 +116,7 @@ export async function forest(
     }
   }
   const near = detailed.concat(ground),
-    ring = new Ring(h, blades, phone);
+    ring = new Ring(h, blades, q.grass);
   const stats = {
     cpu: 0,
     peak: 0,
@@ -193,7 +201,7 @@ export async function forest(
       }
       if (
         far
-          ? d > 1590 ||
+          ? d > q.view ||
             d < radii[3] * 0.86 - 48 ||
             p[i + 8] - 0.65 >
               0.35 * Math.min(1, (phone ? 435 : 690) ** 2 / (d * d))
@@ -218,8 +226,8 @@ export async function forest(
     if (far) {
       const b = distant[k * 3 + v];
       if (
-        used[3] < limits[3] &&
-        b.push(X, Y, Z, s, a, lean, tone, radii[3], 1550)
+        used[3] < limits[3] * (adapt.group >= 2 ? 0.7 : 1) &&
+        b.push(X, Y, Z, s, a, lean, tone, radii[3], q.view - 40)
       )
         used[3] += b.triangles;
       return;
@@ -310,7 +318,13 @@ export async function forest(
       }
     }
   }
+  let group = 0;
   function tick(X: number, Z: number) {
+    if (!stage && adapt.group !== group) {
+      group = adapt.group;
+      fx = gx = Infinity;
+      ring.reduced = group >= 1;
+    }
     const start = performance.now();
     if (!stage) {
       if ((X - nx) ** 2 + (Z - nz) ** 2 > 16) begin(1, X, Z);
@@ -326,12 +340,16 @@ export async function forest(
     stats.cpu = performance.now() - start;
     stats.peak = Math.max(stats.peak, stats.cpu);
   }
-  // Fill the first view under the loading bar, yielding between slices.
+  // Start nearby colliders and grass first. Distant impostors stream via
+  // the normal bounded tick after the render loop starts.
+  fx = 0;
+  fz = spawn;
   do {
     tick(0, spawn);
-    if (stats.busy)
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    if (stats.busy) await pause();
   } while (stats.busy);
+  fx = Infinity;
+  stats.busy = true;
   stats.peak = 0;
   function update(pos: Vector3, dt: number) {
     foliage.wind.y += dt * 1.72;
