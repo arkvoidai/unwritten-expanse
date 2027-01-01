@@ -121,6 +121,11 @@ test("Compare the same scene buffer through each image pass", async ({
       }
       const { data, width, height } = pixels.base;
       const raw = pixels.original.data;
+      if (i === 3 && hour === 22)
+        expect(
+          data.equals(pixels.bloom.data),
+          "lanterns should exceed the HDR threshold",
+        ).toBe(false);
       let errors = 0;
       for (let n = 0; n < data.length; n += 4)
         if (Math.abs(data[n] - data[n + 1] - raw[n] + raw[n + 1]) > 55)

@@ -27,12 +27,23 @@ export class PostFXGraph {
       caps.textureHalfFloatLinearFiltering &&
       caps.textureHalfFloat
     );
+    // MAX_SAMPLES is a global limit. Check the actual half-float colour format.
+    let samples = caps.maxMSAASamples;
+    if (!engine.isWebGPU && !mobile && hdr && samples >= 4) {
+      const gl = engine.getRenderingCanvas()?.getContext("webgl2");
+      if (
+        !gl
+          ?.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)
+          ?.includes(4)
+      )
+        samples = 1;
+    }
     const profile = plan(
       tier,
       mobile,
       hdr,
       !!(caps.textureFloatRender || caps.textureHalfFloatRender),
-      caps.maxMSAASamples,
+      samples,
     );
     const type = hdr
       ? Engine.TEXTURETYPE_HALF_FLOAT
@@ -82,7 +93,7 @@ export class PostFXGraph {
           ["sceneZ"],
           1,
           null,
-          Texture.NEAREST_SAMPLINGMODE,
+          Texture.BILINEAR_SAMPLINGMODE,
           engine,
           false,
           profile.desktop ? "#define HORIZONS" : null,

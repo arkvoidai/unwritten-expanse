@@ -40,7 +40,10 @@ void main(){
 export const composite = `
 precision highp float;
 varying vec2 vUV;
-uniform sampler2D textureSampler,sourceRGB,sceneZ,atlas;
+uniform sampler2D textureSampler;
+uniform sampler2D sourceRGB;
+uniform sampler2D sceneZ;
+uniform sampler2D atlas;
 uniform vec4 modes,lens,look,params;
 uniform vec2 pixel,lowPixel;
 uniform float compare;

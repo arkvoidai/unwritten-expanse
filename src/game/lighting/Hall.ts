@@ -310,7 +310,7 @@ export function hall(
  if(hallID>15.5){
  float pulse=.96+.025*sin(lamplight.z*4.+floor(posWS.z)*5.);
  vec3 paperTint=mix(vec3(.65,.66,.62),vec3(.89,.666,.397),lamplight.x);
- color.rgb=hallID>16.5?mix(vec3(.72,.59,.39),vec3(1.,.798,.45)*pulse,max(lamplight.x,step(posWS.z,-266.))):paperTint;
+ color.rgb=hallID>16.5?mix(vec3(.72,.59,.39),vec3(1.55,1.215,.66)*pulse,max(lamplight.x,step(posWS.z,-266.))):paperTint;
  }`,
   ).Fragment_Custom_Diffuse(`
  #define REACH_RELATIVE
