@@ -1,5 +1,5 @@
 import type { Water } from "./water";
-import { Heightfield, clamp, noise, random, spawn } from "./height";
+import { Heightfield, clamp, noise, random, spawn } from "./height.ts";
 export const species = [
   "veilFir",
   "stonePine",
@@ -62,9 +62,11 @@ export function populate(
   seed = 7543,
   attempts = 620,
   water?: Water,
+  decisions?: Uint8Array,
 ): Grove {
   const offsets = new Uint32Array(1025),
     r = random(seed);
+  const accepted: number[] = [];
   const grid = new Int32Array(1024 * 1024).fill(-1),
     rows: number[] = [];
   for (let t = 0; t < 1024; t++) {
@@ -117,6 +119,11 @@ export function populate(
                   ? 8
                   : 5;
       }
+      if (decisions) {
+        const index = t * attempts + i;
+        decisions[index] = k + 1;
+        accepted.push(index);
+      }
       const size = k === 11 ? 0.24 + 2.4 * r() ** 4 : 0.72 + 0.59 * r();
       rows.push(
         x,
@@ -144,8 +151,10 @@ export function populate(
         if (
           water.bankDistance(rows[i], rows[i + 2]) < 4 ||
           h.excluded(rows[i], rows[i + 2])
-        )
+        ) {
+          if (decisions) decisions[accepted[j]] |= 16;
           continue;
+        }
         for (let k = 0; k < stride; k++) rows[count * stride + k] = rows[i + k];
         count++;
       }
@@ -160,4 +169,64 @@ export function lod(d: number, previous: number, radii: number[], margin = 2) {
   while (n < radii.length && d > radii[n] + margin) n++;
   while (n > 0 && d < radii[n - 1] - margin) n--;
   return n;
+}
+
+// Replay only accepted placement choices. A rejected trial consumed four
+// random draws. Trees used three before sizing, ground cover used five.
+// Bit 4 denotes a later bank/building exclusion that still consumed draws.
+export function replay(
+  h: Heightfield,
+  decisions: Uint8Array,
+  seed = 7543,
+  attempts = 620,
+): Grove | undefined {
+  if (decisions.length !== attempts * 1024) return;
+  let count = 0;
+  for (const code of decisions) {
+    if ((code & 15) > 12 || code > 28 || code === 16) return;
+    if (code && code < 16) count++;
+  }
+  const plants = new Float32Array(count * stride),
+    offsets = new Uint32Array(1025),
+    r = random(seed);
+  let j = 0;
+  for (let t = 0; t < 1024; t++) {
+    offsets[t] = j / stride;
+    const X = ((t % 32) - 16) * 128,
+      Z = ((t >> 5) - 16) * 128;
+    for (let i = 0; i < attempts; i++) {
+      const code = decisions[t * attempts + i],
+        k = (code & 15) - 1;
+      if (!code) {
+        r();
+        r();
+        r();
+        r();
+        continue;
+      }
+      const x = Math.fround(X + r() * 128),
+        z = Math.fround(Z + r() * 128);
+      r();
+      if (k >= 5) {
+        r();
+        r();
+      }
+      if (code & 16) {
+        for (let n = 0; n < (k === 10 ? 5 : 6); n++) r();
+        continue;
+      }
+      plants[j++] = x;
+      plants[j++] = h.at(x, z);
+      plants[j++] = z;
+      plants[j++] = k === 11 ? 0.24 + 2.4 * r() ** 4 : 0.72 + 0.59 * r();
+      plants[j++] = k === 10 ? 0 : r() * Math.PI * 2;
+      plants[j++] = k;
+      plants[j++] = Math.floor(r() * 3);
+      plants[j++] = 0.76 + r() * 0.42;
+      plants[j++] = 0.65 + 0.35 * r();
+      plants[j++] = (r() - 0.5) * 0.13;
+    }
+  }
+  offsets[1024] = count;
+  return { plants, offsets };
 }

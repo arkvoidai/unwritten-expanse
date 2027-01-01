@@ -1,7 +1,7 @@
 import { readGrove, storeGrove } from "./groveCache";
 import { expand } from "../../sim/survey";
 import { Water } from "../../sim/water";
-import { populate } from "../../sim/ecology";
+import { populate, replay } from "../../sim/ecology";
 import { Heightfield } from "../../sim/height";
 import { decode } from "../../sim/height";
 import { gunzipSync } from "fflate";
@@ -80,6 +80,16 @@ export async function generate(
     ]);
     return { store, hit, height, drainage, layers };
   });
+  // Decode as soon as both relief files arrive, overlapping rock transfer.
+  const terrain = source.then((data) => {
+    const start = performance.now();
+    const masks = data.hit
+      ? new Uint8Array(data.layers!)
+      : expand(data.height, data.drainage, 2048);
+    const field = decode(data.height, masks, 2048);
+    return { ...data, field, masks, decodeMs: performance.now() - start };
+  });
+  const recipe = read(base, "grove").catch(() => undefined);
   let received = 0;
   function track<T>(part: Promise<T>) {
     return part.then((value) => {
@@ -93,19 +103,21 @@ export async function generate(
     karst,
     channel,
     hydro,
-    { store, hit, height, drainage, layers },
+    { store, hit, height, field, masks, decodeMs },
+    decisions,
   ] = await Promise.all([
     track(resource(base + "manifest.json?v=" + __WORLD__, false)),
     track(read(base, "reach")),
     track(read(base, "karst")),
     track(read(base, "channel")),
     track(read(base, "water")),
-    track(source),
+    track(terrain),
+    recipe,
   ]);
   if (n !== 2048 || !reach?.cells?.length) throw Error("Incompatible survey");
   progress(38);
   const unpack = performance.now();
-  const masks = hit ? new Uint8Array(layers!) : expand(height, drainage, n);
+
   if (!hit && store) {
     for (const [i, bytes] of [height, masks].entries()) {
       void store.cache
@@ -123,7 +135,7 @@ export async function generate(
           ),
         ])
       : undefined;
-  const field = decode(height, masks, n);
+
   const h = new Heightfield(field.data, field.maps);
   h.cells = reach.cells;
   const outer = (h.outer = new Uint16Array(extension.buffer));
@@ -133,7 +145,8 @@ export async function generate(
   );
   const grow = performance.now();
   const cachedGrove = await saved;
-  const grove = cachedGrove ?? populate(h, 7543, 620, water);
+  const baked = !cachedGrove && decisions ? replay(h, decisions) : undefined;
+  const grove = cachedGrove ?? baked ?? populate(h, 7543, 620, water);
   if (!cachedGrove && store && pending)
     pending.push(storeGrove(store.cache, groveKey, grove));
   const survey = {
@@ -152,8 +165,9 @@ export async function generate(
     times: {
       hit,
       groveHit: !!cachedGrove,
-      read: unpack - start,
-      decode: grow - unpack,
+      baked: !!baked,
+      read: unpack - start - decodeMs,
+      decode: decodeMs,
       populate: end - grow,
     },
   };

@@ -7,7 +7,7 @@
     "build": "pnpm world:gen && pnpm tokens && pnpm asset-check && tsc --noEmit && vite build",
     "test": "vitest run src tools",
     "test:e2e": "playwright test",
-    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node tools/rock-gen/bake.mjs && pnpm textures:gen && pnpm light:bake",
+    "world:gen": "node --experimental-strip-types tools/world-gen/index.mjs && node --experimental-transform-types tools/world-gen/grove.mjs && node tools/rock-gen/bake.mjs && pnpm textures:gen && pnpm light:bake",
     "tokens": "node tools/tokens.mjs",
     "asset-check": "node tools/hero/manifest.mjs && node tools/asset-check/index.mjs",
     "verify": "pnpm tokens && pnpm asset-check && pnpm test && tsc --noEmit && vite build && playwright test tests/art.spec.ts",

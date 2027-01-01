@@ -6,6 +6,9 @@ export function layers(q: Uint16Array, n: number, flow: Uint32Array) {
   const size = n * n;
   const maps = Array.from({ length: 7 }, () => new Uint8Array(size));
   const byte = (x: number) => Math.round(clamp(x) * 31) * 8;
+  const runoff = Float64Array.from({ length: 4096 }, (_, i) =>
+    clamp(Math.log2(i) / 20),
+  );
   for (let k = 0; k < size; k++) {
     const x = ((k % n) - n / 2) * 2,
       z = (Math.floor(k / n) - n / 2) * 2;
@@ -14,9 +17,14 @@ export function layers(q: Uint16Array, n: number, flow: Uint32Array) {
       c = z === -n ? k : k - n,
       d = z === n - 2 ? k : k + n;
     const s =
-      (Math.atan(Math.hypot(q[a] - q[b], q[c] - q[d]) / 256) * 2) / Math.PI;
+      (Math.atan(Math.sqrt((q[a] - q[b]) ** 2 + (q[c] - q[d]) ** 2) / 256) *
+        2) /
+      Math.PI;
     const curve = (q[a] + q[b] + q[c] + q[d] - 4 * q[k]) / 256;
-    const f = clamp(Math.log2(flow[k]) / 20),
+    const f =
+        flow[k] < runoff.length
+          ? runoff[flow[k]]
+          : clamp(Math.log2(flow[k]) / 20),
       y = q[k] / 64;
     const wet =
       0.43 +
@@ -54,17 +62,22 @@ export function smoothGrid(
         for (let k = -r; k < r; k++)
           sum += input[j * n + clamp(i + k, 0, n - 1)];
       sum += input[j * n + clamp(i + r, 0, n - 1)];
-      if (i >= 0) tmp[i * n + j] = sum / (2 * r + 1);
+      if (i >= 0) tmp[j * n + i] = sum / (2 * r + 1);
       sum -= input[j * n + clamp(i - r, 0, n - 1)];
     }
   }
-  for (let j = 0; j < n; j++) {
-    let sum = 0;
-    for (let k = -r; k < r; k++) sum += tmp[j * n + Math.max(k, 0)];
-    for (let i = 0; i < n; i++) {
-      sum += tmp[j * n + Math.min(i + r, n - 1)];
-      out[i * n + j] = sum / (2 * r + 1);
-      sum -= tmp[j * n + Math.max(0, i - r)];
+  // Walk contiguous rows in both passes instead of transposing the
+  // entire 2048-square image twice. Preserve the original sum order.
+  const sums = new Float64Array(n);
+  for (let k = -r; k < r; k++)
+    for (let j = 0; j < n; j++) sums[j] += tmp[n * Math.max(k, 0) + j];
+  for (let i = 0; i < n; i++) {
+    const add = n * Math.min(i + r, n - 1),
+      drop = n * Math.max(0, i - r);
+    for (let j = 0; j < n; j++) {
+      sums[j] += tmp[add + j];
+      out[i * n + j] = sums[j] / (2 * r + 1);
+      sums[j] -= tmp[drop + j];
     }
   }
   return out;

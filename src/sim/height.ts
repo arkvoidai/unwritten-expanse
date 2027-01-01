@@ -7,8 +7,8 @@ import {
   regions,
 } from "./reach.ts";
 import type { Water } from "./water";
-import { height, clamp } from "./relief";
-export * from "./relief";
+import { height, clamp } from "./relief.ts";
+export * from "./relief.ts";
 export type Survey = {
   data: Float32Array;
   maps: Uint8Array;

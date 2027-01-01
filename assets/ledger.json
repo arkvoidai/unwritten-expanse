@@ -504,5 +504,27 @@
     ],
     "budgetClass": "textures",
     "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
+  },
+  {
+    "id": "world-grove",
+    "path": "public/world/grove.bin",
+    "kind": "bin",
+    "maturityLevel": "L2",
+    "source": "procedural",
+    "author": "The Unwritten Expanse project",
+    "licence": {
+      "name": "Internal procedural output",
+      "url": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+      "commercialUseAllowed": true,
+      "redistributionAllowed": true,
+      "attributionRequired": false,
+      "verifiedBy": "UNVERIFIED",
+      "verifiedOn": null
+    },
+    "usage": [
+      "Deterministic vegetation placements"
+    ],
+    "budgetClass": "world",
+    "notes": "Generated in CI. Project use assumed for prototype only. Confirm ownership before production."
   }
 ]
