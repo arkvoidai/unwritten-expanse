@@ -1,3 +1,4 @@
+import { readGrove, storeGrove } from "./groveCache";
 import { expand } from "../../sim/survey";
 import { Water } from "../../sim/water";
 import { populate } from "../../sim/ecology";
@@ -53,6 +54,7 @@ export async function generate(
   base: string,
   enabled: boolean,
   progress: (n: number) => void,
+  pending?: Promise<void>[],
 ) {
   const start = performance.now();
   // Start all independent requests together. A slow storage backend must
@@ -111,6 +113,16 @@ export async function generate(
         .catch(() => {});
     }
   }
+  const groveKey = base + "grove";
+  const saved =
+    hit && store && pending
+      ? Promise.race([
+          readGrove(store.cache, groveKey),
+          new Promise<undefined>((resolve) =>
+            setTimeout(() => resolve(undefined), 350),
+          ),
+        ])
+      : undefined;
   const field = decode(height, masks, n);
   const h = new Heightfield(field.data, field.maps);
   h.cells = reach.cells;
@@ -120,11 +132,15 @@ export async function generate(
     (x, z) => h.at(x, z),
   );
   const grow = performance.now();
+  const cachedGrove = await saved;
+  const grove = cachedGrove ?? populate(h, 7543, 620, water);
+  if (!cachedGrove && store && pending)
+    pending.push(storeGrove(store.cache, groveKey, grove));
   const survey = {
     channel,
     hydro,
     ...field,
-    ...populate(h, 7543, 620, water),
+    ...grove,
   };
   const end = performance.now();
   progress(49);
@@ -135,6 +151,7 @@ export async function generate(
     karst,
     times: {
       hit,
+      groveHit: !!cachedGrove,
       read: unpack - start,
       decode: grow - unpack,
       populate: end - grow,

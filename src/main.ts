@@ -101,7 +101,13 @@ else {
               progress(data);
               return;
             }
-            worker?.terminate();
+            // The worker closes after its last cache write. Bound its
+            // lifetime even on devices with unresponsive storage.
+            if (worker) {
+              worker.onerror = worker.onmessageerror = null;
+              const job = worker;
+              setTimeout(() => job.terminate(), 5000);
+            }
             if (data.error) reject(Error(data.error));
             else resolve(data);
           };
