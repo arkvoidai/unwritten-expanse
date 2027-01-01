@@ -49,6 +49,7 @@ test("cache, lifecycle, flight and actual WebGL loss", async ({
   }));
   console.log("repeat", repeat);
   expect(repeat.hit).toBe(true);
+  expect(repeat.groveHit).toBe(true);
   expect(
     await page.evaluate(() =>
       performance

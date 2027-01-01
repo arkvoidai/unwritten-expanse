@@ -25,10 +25,11 @@ export async function forest(
   shadow: ShadowGenerator,
   state: AtmosphereState,
   phone: boolean,
+  canopy: import("@babylonjs/core").DynamicTexture,
 ) {
   const { plants: p, offsets: o } = data,
     assets = await replacements(scene),
-    foliage = await leaves(scene, state);
+    foliage = leaves(scene, state, canopy);
   const solids = new Trunks(data);
   if (scene.metadata.rockSpace) solids.space = scene.metadata.rockSpace;
   const { config: q, adapt } = scene.metadata.device;

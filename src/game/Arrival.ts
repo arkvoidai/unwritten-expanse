@@ -28,17 +28,14 @@ function terrain() {
   };
 }
 
-// The renderer changes once, but touch capture and the simulated player persist.
+// Emergency mode for unavailable GPU or world data. Three fingers or F1 retries.
 export class Arrival {
   player = new CharacterController(terrain(), new Space());
   input: Input;
   yaw = 0;
   pitch = 0.089;
   active = true;
-  failed = false;
-  toggle?: () => void;
-  paint: ReturnType<typeof landscape>;
-  private id = 0;
+  readonly failed = true;
   private canvas = document.createElement("canvas");
   constructor() {
     const p = this.player;
@@ -47,17 +44,14 @@ export class Arrival {
     this.canvas.id = "ridge";
     const load = document.getElementById("load")!;
     load.before(this.canvas);
-    this.paint = landscape(this.canvas, p);
-    this.input = new Input(this.canvas, () => {
-      if (this.failed) restart(p);
-      else this.toggle?.();
-    });
+    const paint = landscape(this.canvas, p);
+    this.input = new Input(this.canvas, () => restart(p));
     let previous = performance.now(),
       elapsed = 0,
       painted = 0;
     const frame = (now: number) => {
       if (!this.active) return;
-      this.id = requestAnimationFrame(frame);
+      requestAnimationFrame(frame);
       if (document.hidden) {
         previous = now;
         return;
@@ -72,26 +66,12 @@ export class Arrival {
         elapsed -= 1 / 60;
       }
       if (now - painted >= (p.speed > 0 ? 32 : 65)) {
-        this.paint(this.yaw, this.pitch, now);
+        paint(this.yaw, this.pitch, now);
         painted = now;
       }
     };
-    this.paint(this.yaw, this.pitch, previous);
-    load.classList.add("streaming");
-    performance.mark("ridge-playable");
-    this.id = requestAnimationFrame(frame);
-  }
-  stop() {
-    this.active = false;
-    cancelAnimationFrame(this.id);
-  }
-  reveal() {
-    this.stop();
-    this.canvas.style.opacity = "0";
-    this.paint = () => {};
-    setTimeout(() => {
-      this.canvas.remove();
-      this.canvas.width = this.canvas.height = 0;
-    }, 360);
+    paint(this.yaw, this.pitch, previous);
+    performance.mark("fallback-playable");
+    requestAnimationFrame(frame);
   }
 }
