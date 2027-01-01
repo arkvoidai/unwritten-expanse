@@ -1,3 +1,4 @@
+import {gradeAtlas} from "./tools/grade";
 import { arrival } from "./tools/arrival";
 import { cacheBuild, version } from "./tools/cache";
 import { rmSync, readFileSync, writeFileSync } from "node:fs";
@@ -58,6 +59,7 @@ export default {
   base: "./",
   build: { target: "es2022" },
   define: {
+    __GRADE__: JSON.stringify(gradeAtlas()),
     __BASIS__: JSON.stringify(
       JSON.parse(readFileSync("public/world/surfaces.json", "utf8")).ktx,
     ),
