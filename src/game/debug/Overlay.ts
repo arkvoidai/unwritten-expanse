@@ -187,6 +187,7 @@ export function overlay(
       e.isWebGPU ? "WebGPU" : "WebGL 2",
       e.getFps().toFixed(1) + " fps · " + e.getDeltaTime().toFixed(1) + " ms",
       m.draws + " draws · " + m.triangles + " triangles",
+      `${scene.metadata.shadows.filter} · ${scene.metadata.shadows.draws} draws · ${scene.metadata.shadows.ms.toFixed(2)} ms submit · lights ${scene.metadata.local.active}/${scene.metadata.local.manager.cap}`,
       v.instances + " plants · " + v.triangles + " tris",
       v.cpu.toFixed(2) + " ms flora · peak " + v.peak.toFixed(2),
       m.scale.toFixed(2) + "× resolution",

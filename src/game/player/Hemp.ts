@@ -1,3 +1,5 @@
+import { local } from "../lighting/Lighting";
+import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import {
   Scene,
   Mesh,
@@ -5,7 +7,6 @@ import {
   Bone,
   VertexData,
   Color3,
-  StandardMaterial,
   Matrix,
   ShadowGenerator,
 } from "@babylonjs/core";
@@ -40,7 +41,11 @@ export function hemp(scene: Scene, shadow: ShadowGenerator) {
     joint("sleeve" + side, "forearm" + side, 0, -0.08);
     joint("eye" + side, "head", s * 0.047, 0.085, 0.119);
   }
-  const mat = new StandardMaterial("Undyed hemp", scene);
+  const mat = new CustomMaterial("Undyed hemp", scene);
+  mat
+    .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
+    .Fragment_Custom_Diffuse("\n#define REACH_RELATIVE\n")
+    .Fragment_Before_Fog(local(mat, true));
   mat.backFaceCulling = false;
   mat.specularColor.set(0.035, 0.032, 0.03);
   function build(n: number) {

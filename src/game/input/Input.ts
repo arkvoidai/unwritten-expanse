@@ -5,6 +5,7 @@ export class Input {
   keys = new Set<string>();
   x = 0;
   z = 0;
+  lantern = false;
   sprint = false;
   jump = false;
   intent = new Intent();
@@ -70,6 +71,7 @@ export class Input {
   constructor(canvas: HTMLCanvasElement, toggle: () => void) {
     const ui = document.createElement("section");
     ui.innerHTML = `<div id="pad"><span></span></div>
+ <button id="lantern" aria-label="Hand lantern" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M8 11H24L22 25H10ZM6 11L16 5L26 11M12 28H20M16 16V20"/></svg></button>
  <button id="jump" aria-label="Jump"><svg viewBox="0 0 32 32"><path d="M6 15L16 5L26 15M16 6V23M8 27H24"/></svg></button>
  <button id="sprint" aria-label="Sprint"><svg viewBox="0 0 32 32"><path d="M7 8L15 16L7 24M17 8L25 16L17 24"/></svg></button>`;
     document.body.append(ui);
@@ -90,6 +92,10 @@ export class Input {
           lock = await navigator.wakeLock?.request("screen");
       } catch {}
     };
+    const carry = () =>
+      ui
+        .querySelector("#lantern")!
+        .setAttribute("aria-pressed", String((this.lantern = !this.lantern)));
     window.addEventListener("keydown", (e) => {
       if (e.target instanceof HTMLInputElement && e.code !== "F1") return;
       ui.hidden = true;
@@ -97,6 +103,7 @@ export class Input {
         e.preventDefault();
         if (!e.repeat) toggle();
       }
+      if (e.code === "KeyL" && !e.repeat) carry();
       if (e.code === "Space" && !e.repeat) this.jump = true;
       this.keys.add(e.code);
     });
@@ -125,6 +132,7 @@ export class Input {
         return;
       }
       el.setPointerCapture(e.pointerId);
+      if (action === "lantern") carry();
       if (action === "jump") this.jump = this.held = true;
       if (touch && action === "look") {
         const now = performance.now();

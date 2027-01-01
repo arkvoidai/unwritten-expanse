@@ -48,10 +48,42 @@ export function dawn(scene: Scene, state: AtmosphereState) {
     sun.shadowMaxZ = 450;
     shadow = new ShadowGenerator(q.map, sun);
   }
-  shadow.usePercentageCloserFiltering = true;
-  shadow.filteringQuality = phone
-    ? ShadowGenerator.QUALITY_LOW
-    : ShadowGenerator.QUALITY_MEDIUM;
+  const engine = scene.getEngine();
+  const desktop =
+    !phone &&
+    !matchMedia("(pointer:coarse)").matches &&
+    !/Android|iPhone|iPad/.test(navigator.userAgent);
+  const pcss =
+    desktop &&
+    !(
+      /AppleWebKit/.test(navigator.userAgent) &&
+      !/Chrom(e|ium)/.test(navigator.userAgent)
+    ) &&
+    !engine.isWebGPU;
+  if (pcss) {
+    shadow.useContactHardeningShadow = true;
+    shadow.contactHardeningLightSizeUVRatio = 0.016;
+  } else shadow.usePercentageCloserFiltering = true;
+  const metrics = (scene.metadata.shadows = {
+    filter: pcss ? "PCSS" : "PCF",
+    draws: 0,
+    ms: 0,
+  });
+  const rt = shadow.getShadowMap();
+  let begin = 0,
+    draws = 0;
+  rt?.onBeforeBindObservable.add(() => {
+    begin = performance.now();
+    draws = engine._drawCalls.current;
+  });
+  rt?.onAfterUnbindObservable.add(() => {
+    metrics.draws = engine._drawCalls.current - draws;
+    metrics.ms = performance.now() - begin;
+  });
+  shadow.filteringQuality =
+    pcss || q.cascades === 2
+      ? ShadowGenerator.QUALITY_LOW
+      : ShadowGenerator.QUALITY_MEDIUM;
   shadow.bias = 0.00016;
   shadow.normalBias = 0.025;
   dome(scene, state);

@@ -30,7 +30,7 @@ function tier(
     view,
     target,
     water: target === 60 ? "detailed" : "mobile",
-    lights: 2,
+    lights: target === 60 ? 12 : 4,
     post: false,
   };
 }

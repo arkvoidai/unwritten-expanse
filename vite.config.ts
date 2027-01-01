@@ -50,6 +50,7 @@ export default {
       ...files("rocks"),
       ...files("characters"),
       ...files("vegetation"),
+      ...files("lighting"),
     ]),
   },
 };

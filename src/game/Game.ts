@@ -1,3 +1,6 @@
+import { Lighting } from "./lighting/Lighting";
+import { hall } from "./lighting/Hall";
+import { landing } from "./lighting/LightManager";
 import { initSurfaces } from "./materials/library";
 import type { Arrival } from "./Arrival";
 import { StreamingManager } from "../sim/stream";
@@ -114,6 +117,7 @@ export class Game {
     const rig = (this.rig = new CameraRig(scene)),
       { sun, shadow } = (this.lighting = dawn(scene, this.atmosphere));
     if (navigator.webdriver) this.setTimeScale(0);
+    scene.metadata.local = new Lighting(scene, this.atmosphere);
     const hero = (this.hero = character(scene, shadow));
     const [survey] = await Promise.all([
       grid,
@@ -162,14 +166,18 @@ export class Game {
       this.atmosphere,
       this.lighting.phone,
     );
-    const shade = contact(scene, (x, z) => h.at(x, z));
+    const carry = hall(
+      scene,
+      shadow,
+      this.rocks.proxies,
+      hero.root,
+      this.water,
+    );
+    const floor = (x: number, z: number) => Math.max(h.at(x, z), landing(x, z));
+    const shade = contact(scene, floor);
     const p = (this.player =
       ridge?.player ??
-      new CharacterController(
-        (x, z) => h.at(x, z),
-        vegetation.space,
-        this.water,
-      ));
+      new CharacterController(floor, vegetation.space, this.water));
     if (!ridge) restore(p);
     rig.yaw = p.heading;
     updateGround(p.x, p.z);
@@ -237,7 +245,7 @@ export class Game {
       rig.yaw = ridge.yaw;
       rig.pitch = ridge.pitch;
       const altitude = Math.max(0, p.y - p.ground(p.x, p.z));
-      p.ground = (x, z) => h.at(x, z);
+      p.ground = floor;
       p.space = vegetation.space;
       p.water = this.water;
       p.y = p.ground(p.x, p.z) + altitude;
@@ -257,7 +265,7 @@ export class Game {
         return;
       p.x = x;
       p.z = z;
-      p.y = h.at(x, z);
+      p.y = floor(x, z);
       p.peak = p.y;
       p.immersion = p.dive = p.speed = p.vx = p.vy = p.vz = 0;
       p.state = "grounded";
@@ -355,6 +363,7 @@ export class Game {
       sun.position.copyFrom(focus).subtractInPlace(sun.direction.scale(200));
       if (this.ready && !document.hidden)
         this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
+      carry(input.lantern);
       this.waters.update(p, dt);
       scene.metadata.scheduled = true;
       scene.render();

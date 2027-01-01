@@ -45,6 +45,7 @@ export function decode(delta: Uint8Array, maps: Uint8Array, n: number): Survey {
 export class Heightfield {
   cells?: Cell[];
   excluded(x: number, z: number) {
+    if (Math.abs(x) < 6.7 && z < -250 && z > -278) return true;
     return this.cells && exclusion(this.cells[cellId(x, z)], x, z);
   }
   water?: Water;
