@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+<title id="title">The Unwritten Expanse</title>
+<desc id="desc">Misty limestone karst mountains and a winding river at dawn.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101a19"/><stop offset=".58" stop-color="#1b2d28"/><stop offset="1" stop-color="#344b3e"/></linearGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#101a19" stop-opacity=".98"/><stop offset=".48" stop-color="#101a19" stop-opacity=".84"/><stop offset=".8" stop-color="#101a19" stop-opacity=".12"/><stop offset="1" stop-color="#101a19" stop-opacity="0"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#aab9a4"/><stop offset=".4" stop-color="#748d7e"/><stop offset="1" stop-color="#30483c"/></linearGradient>
+<linearGradient id="river" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c9d6c5" stop-opacity=".1"/><stop offset=".55" stop-color="#c9d6c5" stop-opacity=".75"/><stop offset="1" stop-color="#c9d6c5" stop-opacity=".12"/></linearGradient>
+<radialGradient id="sun"><stop stop-color="#e4d4aa" stop-opacity=".65"/><stop offset="1" stop-color="#e4d4aa" stop-opacity="0"/></radialGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+<clipPath id="clip"><rect width="1200" height="520" rx="18"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="1200" height="520" fill="url(#bg)"/>
+<circle cx="940" cy="126" r="180" fill="url(#sun)"/><circle cx="940" cy="126" r="30" fill="#d9d1b5" opacity=".7"/>
+<path d="M520 300 688 164 748 208 830 102 908 197 1008 122 1122 248 1200 214V520H480Z" fill="#405d50"/>
+<path d="M650 306 765 192 811 225 874 145 940 238 1005 170 1098 252 1160 205 1230 280V520H620Z" fill="#698173" opacity=".58"/>
+<path d="M720 520 842 314 858 258 874 216 889 187 903 224 917 278 949 520Z" fill="url(#stone)"/>
+<path d="M1005 520 1017 327 1032 262 1051 216 1069 252 1084 317 1104 520Z" fill="url(#stone)"/>
+<path d="M1100 520 1110 359 1127 301 1145 270 1161 309 1177 366 1195 520Z" fill="#405d4f"/>
+<path d="M846 269 866 217 879 192 894 223 904 255M1025 302 1047 238 1062 212 1077 252" fill="none" stroke="#d5d9c6" stroke-opacity=".42" stroke-width="3"/>
+<path d="M682 520C790 454 842 432 870 394C902 350 963 347 1020 323C1080 298 1136 303 1220 266" fill="none" stroke="url(#river)" stroke-width="17"/>
+<path d="M500 365C650 318 738 344 850 360S1040 380 1220 329" fill="none" stroke="#d1ddcf" stroke-opacity=".22" stroke-width="66" filter="url(#blur)"/>
+<path d="M520 520C632 471 721 444 807 450C897 457 945 502 1030 520Z" fill="#243a31"/>
+<path d="M0 472C146 420 275 438 384 465C481 489 553 490 652 520H0Z" fill="#172a24"/>
+<g fill="#172b24"><path d="M724 440 740 389 755 440Z"/><path d="M746 455 765 390 783 455Z"/><path d="M780 466 796 412 812 466Z"/><path d="M1090 458 1107 400 1124 458Z"/><path d="M1133 466 1151 398 1169 466Z"/><path d="M1170 474 1189 416 1208 474Z"/></g>
+<path d="M480 389C620 354 760 391 866 408S1050 422 1220 378" fill="none" stroke="#d5dfd0" stroke-opacity=".22" stroke-width="30" filter="url(#blur)"/>
+<rect width="1200" height="520" fill="url(#shade)"/>
+<path d="M72 92H176" stroke="#b59a63" stroke-width="2"/>
+<text x="72" y="76" fill="#c6b78f" font-family="Arial,sans-serif" font-size="13" letter-spacing="4">AN ORIGINAL CULTIVATION FANTASY</text>
+<text x="68" y="220" fill="#f0eddf" font-family="Georgia,serif" font-size="66" letter-spacing="1">THE UNWRITTEN</text>
+<text x="68" y="298" fill="#f0eddf" font-family="Georgia,serif" font-size="78" letter-spacing="2">EXPANSE</text>
+<path d="M72 329H430" stroke="#b59a63" stroke-opacity=".8"/>
+<text x="72" y="369" fill="#d7ded2" font-family="Georgia,serif" font-size="22" font-style="italic">A world written in ink.</text>
+<text x="72" y="399" fill="#d7ded2" font-family="Georgia,serif" font-size="22" font-style="italic">A life rewritten by loss.</text>
+<text x="72" y="466" fill="#aebcaf" font-family="Arial,sans-serif" font-size="11" letter-spacing="3">VEILSPINE REACH · THE FIRST FRONTIER</text>
+<g transform="translate(1093 414) rotate(7)"><rect width="62" height="62" rx="4" fill="none" stroke="#a95343" stroke-width="2"/><path d="M11 11H51V51H11Z" fill="none" stroke="#a95343"/><path d="M18 31H44M31 18V44" stroke="#a95343" stroke-width="2"/></g>
+<rect x="1" y="1" width="1198" height="518" rx="18" fill="none" stroke="#d6d0b3" stroke-opacity=".16"/>
+</g></svg>
