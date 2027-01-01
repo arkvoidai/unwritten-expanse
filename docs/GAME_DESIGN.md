@@ -22,6 +22,8 @@ Start on a grassy spur at dawn. Follow the mist between pine-covered limestone r
 
 Drag on the left to move and on the right to orbit. Use a short drag to walk, a longer drag to run, double chevrons to sprint and the up arrow to jump. On desktop use WASD or arrows, Ctrl to walk, Shift to sprint, Space to jump and mouse drag to look. Three fingers or F1 toggles diagnostics. Phase I begins with traversal. The Revisions are story design for later play.
 
+Turn around at the starting ridge to find the Lantern Stair and Hermitage. Tap the lantern icon or press L to carry a lamp.
+
 Hold Jump for full height or release early to hop. A press just before landing queues another jump. Hold the sprint chevrons, or double-tap empty space on the right and hold the second tap briefly to toggle sprint. Repeat to turn it off. On a standard Bluetooth gamepad use the left stick to move, right stick to look, south button to jump and left stick click or right bumper to sprint.
 
 In shallow water the traveller wades. Deeper water starts swimming automatically. Hold Sprint in a deep pool to dive, release it to float back up or hold Jump to surface faster. Currents carry the traveller downstream. Aim across the current to reach a bank.

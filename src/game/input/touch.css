@@ -112,3 +112,13 @@ aside select {
 #sprint {
   right: calc(max(5vw, 24px) + 70px + env(safe-area-inset-right));
 }
+#lantern {
+  right: max(5vw, 24px);
+  bottom: calc(152px + env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+}
+#lantern[aria-pressed="true"] {
+  background: #fff9;
+  color: #24272c;
+}

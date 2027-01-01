@@ -1,3 +1,4 @@
+import { local } from "../lighting/Lighting";
 import { Color3, Scene, Texture, Vector2, Vector3 } from "@babylonjs/core";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { cost, fit, Grade, Surface, surfaces } from "./registry";
@@ -242,6 +243,7 @@ export function bind(m: CustomMaterial, extra = "", after = "") {
       : `
  vec3 reflectedWS=reachReflect(normalW,viewDirectionW,baseColor.rgb,reachRM.x,reachRM.y,clamp(aggShadow,0.,1.));
  color.rgb=sqrt(max(vec3(0.),color.rgb*color.rgb*(.96*(1.-reachRM.y))+reflectedWS));`) +
+      local(m, m.name === "Hall") +
       after,
   );
   return m;

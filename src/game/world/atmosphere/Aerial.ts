@@ -22,6 +22,9 @@ float tau=mix(slopeDepth,column+.44*exp(-max(0.,airAltitude)*.0013),smoothstep(1
 #else
 float tau=slopeDepth;
 #endif
+#ifdef REACH_HALL
+ tau*=1.-.85*room;
+#endif
 float toward=pow(max(0.,dot(airPath.xz/airRange,vFogInfos.yz)),6.);
 vec3 scatter=vFogColor+vec3(.125,.067,.024)*toward;
 #ifdef PBR
