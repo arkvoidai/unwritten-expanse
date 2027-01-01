@@ -12,7 +12,7 @@ import {
   Texture,
   Vector2,
   Vector3,
-} from "@babylonjs/core";
+} from "../../engine";
 import { Heightfield, random } from "../../../sim/height";
 import { dry, Water } from "../../../sim/water";
 import { CharacterController } from "../../../sim/motion";

@@ -1,5 +1,5 @@
 import { local } from "../lighting/Lighting";
-import { Color3, Scene, Texture, Vector2, Vector3 } from "@babylonjs/core";
+import { Color3, Scene, Texture, Vector2, Vector3 } from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { cost, fit, Grade, Surface, surfaces } from "./registry";
 import { memory } from "../debug/memory";

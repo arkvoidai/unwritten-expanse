@@ -8,7 +8,7 @@ import {
   Vector3,
   Vector4,
   VertexData,
-} from "@babylonjs/core";
+} from "../../engine";
 import { Water } from "../../../sim/water";
 import { Heightfield, noise } from "../../../sim/height";
 import { air } from "../atmosphere/Aerial";

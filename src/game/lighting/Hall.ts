@@ -7,7 +7,7 @@ import {
   MeshBuilder,
   Color3,
   StandardMaterial,
-} from "@babylonjs/core";
+} from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { cellId } from "../../sim/reach";
 import type { Solid } from "../../sim/space";

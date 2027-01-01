@@ -1,4 +1,4 @@
-import type { FreeCamera } from "@babylonjs/core";
+import type { FreeCamera } from "../engine";
 import type { Heightfield } from "../../sim/height";
 export class Flight {
   active = false;

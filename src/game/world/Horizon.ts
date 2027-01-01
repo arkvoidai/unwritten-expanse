@@ -4,7 +4,7 @@ import {
   ShaderMaterial,
   Vector4,
   VertexData,
-} from "@babylonjs/core";
+} from "../engine";
 import { clamp, noise, Heightfield } from "../../sim/height";
 import { air } from "./atmosphere/Aerial";
 import type { AtmosphereState } from "./atmosphere/AtmosphereState";

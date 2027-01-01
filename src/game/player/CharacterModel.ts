@@ -4,7 +4,7 @@ import {
   ShadowGenerator,
   Quaternion,
   Vector3,
-} from "@babylonjs/core";
+} from "../engine";
 import { hemp } from "./Hemp";
 import { Animator, Strand, solve } from "../../sim/animation";
 import { CharacterController, angle } from "../../sim/motion";

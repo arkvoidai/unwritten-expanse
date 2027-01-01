@@ -16,7 +16,7 @@ import { Grove } from "../sim/ecology";
 import { AtmosphereState } from "./world/atmosphere/AtmosphereState";
 import { M } from "./config/movement";
 import { contact } from "./player/Contact";
-import { Engine, WebGPUEngine, Scene, Vector3 } from "@babylonjs/core";
+import { Engine, WebGPUEngine, Scene, Vector3 } from "./engine";
 import { Heightfield, Survey } from "../sim/height";
 import { CharacterController } from "../sim/motion";
 import { CameraRig } from "./player/CameraRig";
@@ -119,6 +119,8 @@ export class Game {
     if (navigator.webdriver) this.setTimeScale(0);
     scene.metadata.local = new Lighting(scene, this.atmosphere);
     const hero = (this.hero = character(scene, shadow));
+    // Begin sky, hero and shadow compilation while the survey is in flight.
+    scene.isReady(false);
     const [survey, canopy] = await Promise.all([
       grid,
       atlas(scene),
@@ -135,7 +137,7 @@ export class Game {
     );
     bake(scene, survey.hydro, this.lighting.phone);
     progress(51);
-    this.rocks = await karst(
+    const rocks = karst(
       scene,
       h,
       survey.karst,
@@ -143,6 +145,9 @@ export class Game {
       shadow,
       this.lighting.phone,
     );
+    // The contact mask is finalized by karst. Build independent scenery now.
+    horizon(scene, h, this.atmosphere);
+    this.rocks = await rocks;
     const updateGround = (this.updateTerrain = await terrain(
       scene,
       h,
@@ -150,7 +155,7 @@ export class Game {
       progress,
     ));
     progress(68);
-    horizon(scene, h, this.atmosphere);
+    scene.getMeshByName("Reach")?.isReady(true);
     const vegetation = (this.vegetation = await forest(
       scene,
       h,
@@ -283,12 +288,10 @@ export class Game {
       }
     });
     progress(90);
-    // Start compiling before the first world draw. Do not wait on materials
-    // which require a frame to initialize their render targets.
-    scene.isReady();
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => resolve()),
-    );
+    // Hidden LODs and distant scenery compile when first selected by
+    // the camera. Only visible meshes should gate the opening frame.
+    for (const mesh of scene.meshes)
+      if (mesh.isEnabled() && mesh.isVisible) mesh.isReady(true);
     const frame = () => {
       if (this.paused || document.hidden) return;
       const dt = resumed
@@ -363,18 +366,28 @@ export class Game {
         const age = performance.now() - scene.metadata.first;
         // Some optional effects can compile late. Never expose an empty or
         // terrain-only frame while the character shaders are still pending.
+        const active = scene.getActiveMeshes();
+        let visibleReady = scene.getActiveIndices() > 5000,
+          groundReady = false;
+        for (let i = 0; i < active.length; i++) {
+          const mesh = active.data[i];
+          const ready = mesh.isReady(true);
+          if (
+            ready &&
+            (mesh.name === "Reach" ||
+              mesh.name === "Upland" ||
+              mesh.name === "Outer survey")
+          )
+            groundReady = true;
+          if (!ready) visibleReady = false;
+        }
         const playable =
-          scene.isReady() ||
-          (age > 2800 &&
-            scene.getActiveIndices() > 5000 &&
-            scene
-              .getActiveMeshes()
-              .data.some(
-                (mesh) => mesh?.name === "Reach" && mesh.isReady(true),
-              ) &&
-            hero.root
-              .getChildMeshes()
-              .some((mesh) => mesh.isEnabled() && mesh.isReady(true)));
+          groundReady &&
+          scene.getActiveIndices() > 5000 &&
+          (visibleReady || age > 2800) &&
+          hero.root
+            .getChildMeshes()
+            .some((mesh) => mesh.isEnabled() && mesh.isReady(true));
         if (!playable) {
           if (age > 12000) {
             engine.stopRenderLoop(frame);

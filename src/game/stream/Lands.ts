@@ -6,7 +6,7 @@ import {
   VertexData,
   BoundingInfo,
   Vector3,
-} from "@babylonjs/core";
+} from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { payload, row, type Payload } from "../../sim/patch";
 import type { Cell } from "../../sim/reach";

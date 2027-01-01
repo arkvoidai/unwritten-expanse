@@ -7,7 +7,7 @@ import {
   VertexData,
   Color3,
   Material,
-} from "@babylonjs/core";
+} from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { bind, surfaceURL } from "./library";
 import { surfaces, Surface } from "./registry";

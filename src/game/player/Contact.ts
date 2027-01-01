@@ -4,7 +4,7 @@ import {
   StandardMaterial,
   Color3,
   Vector3,
-} from "@babylonjs/core";
+} from "../engine";
 import { Ground } from "../../sim/motion";
 // A short-range penumbra bridges the sub-texel detail under the feet.
 export function contact(scene: Scene, g: Ground) {

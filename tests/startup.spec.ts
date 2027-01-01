@@ -54,6 +54,26 @@ test("first playable frame uses the full world even with a delayed survey and st
   await page.waitForSelector("#load", { state: "detached" });
   await expect(page.locator("#ridge")).toHaveCount(0);
   await expect(page.locator("#jump")).toBeVisible();
+  const boot = await page.evaluate(() => {
+    const g = window.game,
+      scene = g.rig.camera.getScene();
+    return {
+      baked: scene.metadata.times.baked,
+      first: scene.metadata.first,
+      ready: g.loadMs,
+      hero: g.hero.root
+        .getChildMeshes()
+        .some((mesh) => mesh.isEnabled() && mesh.isReady(true)),
+      renderer: performance
+        .getEntriesByType("resource")
+        .filter((r) => r.name.includes("/assets/Game-")).length,
+    };
+  });
+  console.log("delayed startup", boot);
+  expect(boot.baked).toBe(true);
+  expect(boot.hero).toBe(true);
+  expect(boot.first).toBeLessThanOrEqual(boot.ready);
+  expect(boot.renderer).toBe(1);
   expect(
     await page.evaluate(() =>
       performance

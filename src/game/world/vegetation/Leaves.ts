@@ -1,8 +1,8 @@
 import { bind } from "../../materials/library";
-import { Color3, Scene, Vector3, Vector4 } from "@babylonjs/core";
+import { Color3, Scene, Vector3, Vector4 } from "../../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { AtmosphereState } from "../atmosphere/AtmosphereState";
-import type { DynamicTexture } from "@babylonjs/core";
+import type { DynamicTexture } from "../../engine";
 export function leaves(
   scene: Scene,
   state: AtmosphereState,

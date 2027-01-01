@@ -1,5 +1,5 @@
 import { bind } from "../materials/library";
-import { RawTexture, Scene, Texture, Vector2 } from "@babylonjs/core";
+import { RawTexture, Scene, Texture, Vector2 } from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import type { Survey } from "../../sim/height";
 export async function stoneAndGrass(

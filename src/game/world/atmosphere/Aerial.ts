@@ -1,4 +1,4 @@
-import { ShaderStore } from "@babylonjs/core";
+import { ShaderStore } from "../../engine";
 // Standard, CustomMaterial and PBR go through this include. EXP2 only
 // consumes density, leaving the linear start/end components for sun XZ.
 export const air = `

@@ -1,5 +1,5 @@
 import { webKit } from "../config/quality";
-import { RawTexture, Scene, Texture, Vector4 } from "@babylonjs/core";
+import { RawTexture, Scene, Texture, Vector4 } from "../engine";
 import type { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import type { AtmosphereState } from "../world/atmosphere/AtmosphereState";
 import { LightManager, flame, interior } from "./LightManager";

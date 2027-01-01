@@ -1,6 +1,6 @@
 import { surfaceURL } from "../../materials/library";
 import { slicer } from "../../slice";
-import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
+import { DynamicTexture, Scene, Texture } from "../../engine";
 import { random } from "../../../sim/height";
 import { heights } from "../../../sim/ecology";
 import { tree, widths } from "../../../sim/botany";

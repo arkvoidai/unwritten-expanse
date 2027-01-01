@@ -1,4 +1,4 @@
-import { FreeCamera, Scene, Vector3 } from "@babylonjs/core";
+import { FreeCamera, Scene, Vector3 } from "../engine";
 import { angle, CharacterController, Intent } from "../../sim/motion";
 import { Boom } from "../../sim/orbit";
 import { clamp } from "../../sim/height";
