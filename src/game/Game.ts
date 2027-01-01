@@ -1,3 +1,4 @@
+import {PostFXGraph,type Effects} from "./postfx/PostFX";
 import { Lighting } from "./lighting/Lighting";
 import { hall } from "./lighting/Hall";
 import { landing } from "./lighting/LightManager";
@@ -42,6 +43,7 @@ export class Game {
   }
   hero!: ReturnType<typeof character>;
   paused = document.hidden;
+  post!:Effects;
   ready = false;
   stream!: StreamingManager;
   fast = false;
@@ -114,10 +116,13 @@ export class Game {
     window.addEventListener("resize", () => engine.resize());
     const scene = new Scene(engine);
     scene.metadata = { device: quality };
+    scene.imageProcessingConfiguration.applyByPostProcess=true;
+    scene.imageProcessingConfiguration.skipFinalColorClamp=true;
     const rig = (this.rig = new CameraRig(scene)),
       { sun, shadow } = (this.lighting = dawn(scene, this.atmosphere));
     if (navigator.webdriver) this.setTimeScale(0);
     scene.metadata.local = new Lighting(scene, this.atmosphere);
+    this.post=scene.metadata.post=new PostFXGraph(scene).apply(quality.tier,this.atmosphere,{mode:"play",focus:3,forest:0});
     const hero = (this.hero = character(scene, shadow));
     // Begin sky, hero and shadow compilation while the survey is in flight.
     scene.isReady(false);
@@ -350,6 +355,7 @@ export class Game {
         rig.update(p, next, dt, false);
       }
       const focus = flying ? rig.camera.position : hero.root.position;
+      this.post.gameplay.forest=h.forest(focus.x,focus.z);
       vegetation.update(focus, dt, false);
       this.streamAt(focus.x, focus.z, p.vx, p.vz, rig.yaw);
       sun.position.copyFrom(focus).subtractInPlace(sun.direction.scale(200));
@@ -382,7 +388,7 @@ export class Game {
           if (!ready) visibleReady = false;
         }
         const playable =
-          groundReady &&
+          this.post.ready() && groundReady &&
           scene.getActiveIndices() > 5000 &&
           (visibleReady || age > 2800) &&
           hero.root

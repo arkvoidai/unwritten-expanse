@@ -36,7 +36,7 @@ export function glow(
  }`,
       fragmentSource: `precision highp float;
  varying vec2 point;varying vec4 tone;uniform sampler2D falloff;
- void main(){float r=dot(point,point);gl_FragColor=vec4(tone.rgb,tone.a*texture2D(falloff,point*.5+.5).g*max(0.,1.-r));}`,
+ void main(){float r=dot(point,point);gl_FragColor=vec4(pow(tone.rgb,vec3(2.2)),tone.a*texture2D(falloff,point*.5+.5).g*max(0.,1.-r));}`,
     },
     {
       attributes: ["position", "uv", "color"],

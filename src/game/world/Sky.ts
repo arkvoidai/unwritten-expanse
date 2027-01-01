@@ -136,6 +136,7 @@ export function dawn(scene: Scene, state: AtmosphereState) {
       false,
       Texture.TRILINEAR_SAMPLINGMODE,
     );
+    scene.metadata.mistDepth=true;
     const depth = scene
       .enableDepthRenderer(
         scene.activeCamera,
@@ -167,7 +168,7 @@ export function dawn(scene: Scene, state: AtmosphereState) {
  vec2 pos=atPoint.xz*.00094+atPoint.y*.005;
  float clouds=texture2D(veil,pos+drift.x*vec2(.002,.0006)).a;
  float edge=1.-smoothstep(820.,1780.,length(atPoint.xz));
- gl_FragColor=vec4(hue,.32*drift.y*clouds*softness*edge);
+ gl_FragColor=vec4(pow(max(hue,vec3(0.)),vec3(2.2)),.32*drift.y*clouds*softness*edge);
  }`,
       },
       {

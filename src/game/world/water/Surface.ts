@@ -101,7 +101,7 @@ void main(){
  vec4 color=vec4(radiance,alpha);
  #define FOG
  ${air}
- gl_FragColor=color;
+ gl_FragColor=vec4(pow(max(color.rgb,vec3(0.)),vec3(2.2)),color.a);
 }`;
 export function bake(scene: Scene, bytes: Uint8Array, phone: boolean) {
   const data = RawTexture.CreateRGBATexture(

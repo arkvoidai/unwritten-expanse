@@ -1,3 +1,4 @@
+import {controls} from "../postfx/PostFX";
 import type { StreamingManager } from "../../sim/stream";
 import { Flight } from "./Flight";
 import { log, restart } from "../lifecycle";
@@ -110,6 +111,7 @@ export function overlay(
         .catch(() => "Credits unavailable");
   };
   const slider = panel.querySelector("input")!;
+  const fx=scene.metadata.post; controls(panel,fx,scene,canvas);
   const freeze = () => {
     clock.setTimeScale(0);
     pause.textContent = "Resume";
@@ -238,6 +240,7 @@ export function overlay(
       ...Object.entries(stream.queue.cost).map(
         ([key, n]) => key + " " + n.toFixed(2) + " ms",
       ),
+      `FX ${fx.hdr?"HDR":"LDR"} · ${fx.msaa}× · ${(fx.bytes/1048576).toFixed(1)} MiB · shed ${fx.pressure}`,
       ...log,
       scene.metadata.textureFallback ? "Vertex fallback" : "",
     ]

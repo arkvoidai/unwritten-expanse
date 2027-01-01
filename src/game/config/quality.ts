@@ -31,7 +31,7 @@ function tier(
     target,
     water: target === 60 ? "detailed" : "mobile",
     lights: target === 60 ? 12 : 4,
-    post: false,
+    post: true,
   };
 }
 export const profiles = {
@@ -129,6 +129,7 @@ export function valid(t: unknown): t is Tier {
 export class Adaptive {
   scale = 1;
   group = 0;
+  postLoss = 0;
   private samples = new Float32Array(48);
   private cursor = 0;
   private sum = 0;
@@ -153,10 +154,15 @@ export class Adaptive {
     if (avg > 1100 / this.target) {
       if (this.scale > 0.6)
         this.scale = Math.max(0.6, +(this.scale - 0.05).toFixed(2));
-      else this.group = Math.min(3, this.group + 1);
+      else {
+        this.postLoss = Math.min(5, this.postLoss + 1);
+        this.group = Math.min(3, this.group + 1);
+      }
     } else if (this.good >= 12000) {
-      if (this.group) this.group--;
-      else this.scale = Math.min(1, +(this.scale + 0.05).toFixed(2));
+      if (this.postLoss) {
+        this.postLoss--;
+        this.group = Math.min(3, this.postLoss);
+      } else this.scale = Math.min(1, +(this.scale + 0.05).toFixed(2));
     } else return;
     this.reset();
   }
