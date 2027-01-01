@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/art/readme-banner.svg" alt="The Unwritten Expanse — a world written in ink, a life rewritten by loss" width="100%" />
+  <img src="docs/art/veilspine-reach.png" alt="Veilspine Reach, the first region of The Unwritten Expanse" width="100%" />
 </p>
 
 <p align="center">
