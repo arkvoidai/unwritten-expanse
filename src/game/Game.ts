@@ -2,7 +2,7 @@ import { Lighting } from "./lighting/Lighting";
 import { hall } from "./lighting/Hall";
 import { landing } from "./lighting/LightManager";
 import { initSurfaces } from "./materials/library";
-import type { Arrival } from "./Arrival";
+import { atlas } from "./world/vegetation/Atlas";
 import { StreamingManager } from "../sim/stream";
 import { Lands } from "./stream/Lands";
 import { device } from "./config/device";
@@ -69,7 +69,7 @@ export class Game {
         Grove & { karst: Uint8Array; channel: Uint8Array; hydro: Uint8Array }
     >,
     progress: (n: number) => void,
-    ridge?: Arrival,
+    fallback: (reason: unknown) => void,
   ) {
     let canvas = document.querySelector("canvas")!,
       engine: Engine | WebGPUEngine,
@@ -119,8 +119,9 @@ export class Game {
     if (navigator.webdriver) this.setTimeScale(0);
     scene.metadata.local = new Lighting(scene, this.atmosphere);
     const hero = (this.hero = character(scene, shadow));
-    const [survey] = await Promise.all([
+    const [survey, canopy] = await Promise.all([
       grid,
+      atlas(scene),
       initSurfaces(scene, this.atmosphere),
     ]);
     scene.metadata.times = Reflect.get(survey, "times");
@@ -157,6 +158,7 @@ export class Game {
       shadow,
       this.atmosphere,
       this.lighting.phone,
+      canopy,
     ));
     progress(82);
     this.waters = reach(
@@ -175,10 +177,12 @@ export class Game {
     );
     const floor = (x: number, z: number) => Math.max(h.at(x, z), landing(x, z));
     const shade = contact(scene, floor);
-    const p = (this.player =
-      ridge?.player ??
-      new CharacterController(floor, vegetation.space, this.water));
-    if (!ridge) restore(p);
+    const p = (this.player = new CharacterController(
+      floor,
+      vegetation.space,
+      this.water,
+    ));
+    restore(p);
     rig.yaw = p.heading;
     updateGround(p.x, p.z);
     const lands = new Lands(
@@ -238,20 +242,8 @@ export class Game {
       await new Promise<void>((r) => setTimeout(r, 1));
     } while (true);
     this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow, p);
-    const input = ridge?.input ?? new Input(canvas, this.debug.toggle);
-    if (ridge) {
-      ridge.toggle = this.debug.toggle;
-      ridge.failed = false;
-      rig.yaw = ridge.yaw;
-      rig.pitch = ridge.pitch;
-      const altitude = Math.max(0, p.y - p.ground(p.x, p.z));
-      p.ground = floor;
-      p.space = vegetation.space;
-      p.water = this.water;
-      p.y = p.ground(p.x, p.z) + altitude;
-      p.peak = Math.max(p.y, p.peak);
-      canvas.oncontextmenu = (e) => e.preventDefault();
-    }
+    // No movement, stale gestures or touch controls behind the first frame.
+    let input: Input | undefined;
     let elapsed = 0,
       steer = 0,
       previousLook = 0,
@@ -297,23 +289,14 @@ export class Game {
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => resolve()),
     );
-    // Keep the entry renderer alive during compilation, then give Babylon
-    // exclusive control of the same simulation and pointer state.
-    ridge?.stop();
-    if (ridge) {
-      rig.yaw = ridge.yaw;
-      rig.pitch = ridge.pitch;
-      last.set(p.x, p.y, p.z);
-      next.copyFrom(last);
-    }
-    engine.runRenderLoop(() => {
+    const frame = () => {
       if (this.paused || document.hidden) return;
       const dt = resumed
         ? 1 / 60
         : Math.min(0.15, engine.getDeltaTime() / 1000);
       resumed = false;
       const flying = this.debug.flight.active;
-      if (!flying) {
+      if (!flying && input) {
         elapsed += dt;
         while (elapsed >= 1 / 60) {
           last.copyFrom(next);
@@ -356,14 +339,20 @@ export class Game {
         shade(model.position);
         hero.update(p, dt, rig.yaw, rig.pitch);
         rig.update(p, model.position, dt, input.intent.b > 0.55);
-      } else this.debug.flight.step(rig.camera, h);
+      } else if (flying) this.debug.flight.step(rig.camera, h);
+      else {
+        hero.root.position.copyFrom(next);
+        shade(next);
+        hero.update(p, dt, rig.yaw, rig.pitch);
+        rig.update(p, next, dt, false);
+      }
       const focus = flying ? rig.camera.position : hero.root.position;
       vegetation.update(focus, dt, false);
       this.streamAt(focus.x, focus.z, p.vx, p.vz, rig.yaw);
       sun.position.copyFrom(focus).subtractInPlace(sun.direction.scale(200));
       if (this.ready && !document.hidden)
         this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
-      carry(input.lantern);
+      carry(input?.lantern ?? false);
       this.waters.update(p, dt);
       scene.metadata.scheduled = true;
       scene.render();
@@ -371,32 +360,33 @@ export class Game {
       scene.metadata.first ??= performance.now();
       if (!this.ready) {
         progress(96);
-        ridge?.paint(rig.yaw, rig.pitch, performance.now());
-        if (
-          performance.now() - scene.metadata.first > 12000 &&
-          !scene.isReady()
-        ) {
-          if (ridge) {
-            ridge.failed = true;
-            document.getElementById("load")?.remove();
-          }
-          if (!session("retry") && !location.search.includes("retry="))
-            restart(p, "Renderer startup timed out");
-        }
-      }
-      if (
-        !this.ready &&
-        (scene.isReady() ||
-          (performance.now() - scene.metadata.first > 2800 &&
+        const age = performance.now() - scene.metadata.first;
+        // Some optional effects can compile late. Never expose an empty or
+        // terrain-only frame while the character shaders are still pending.
+        const playable =
+          scene.isReady() ||
+          (age > 2800 &&
             scene.getActiveIndices() > 5000 &&
             scene
               .getActiveMeshes()
               .data.some(
                 (mesh) => mesh?.name === "Reach" && mesh.isReady(true),
-              )))
-      ) {
-        ridge?.reveal();
-        ridge = undefined;
+              ) &&
+            hero.root
+              .getChildMeshes()
+              .some((mesh) => mesh.isEnabled() && mesh.isReady(true)));
+        if (!playable) {
+          if (age > 12000) {
+            engine.stopRenderLoop(frame);
+            if (!session("retry") && !location.search.includes("retry="))
+              restart(p, "Renderer startup timed out");
+            else fallback("Renderer startup timed out");
+          }
+          return;
+        }
+        input = new Input(canvas, this.debug.toggle);
+        elapsed = 0;
+        performance.mark("world-playable");
         session("resume", "");
         session("error", "");
         setTimeout(() => session("retry", ""), 30000);
@@ -406,8 +396,9 @@ export class Game {
         progress(100);
         const load = document.getElementById("load");
         if (load) {
+          load.style.pointerEvents = "none";
           load.style.opacity = "0";
-          setTimeout(() => load.remove(), 320);
+          setTimeout(() => load.remove(), 460);
         }
       }
       if (this.ready) {
@@ -425,6 +416,7 @@ export class Game {
               Math.min(1, Math.abs(target - c.shadowMaxZ));
         }
       }
-    });
+    };
+    engine.runRenderLoop(frame);
   }
 }

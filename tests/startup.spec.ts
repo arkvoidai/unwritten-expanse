@@ -6,7 +6,7 @@ declare global {
   }
 }
 
-test("play through a delayed survey and stalled GPU adapter without resetting", async ({
+test("first playable frame uses the full world even with a delayed survey and stalled adapter", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -33,18 +33,39 @@ test("play through a delayed survey and stalled GPU adapter without resetting", 
     await barrier;
     await route.continue();
   });
+  await page.setViewportSize({ width: 390, height: 752 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.arrival?.active);
-  await page.keyboard.down("w");
-  await page.waitForFunction(() => (window.arrival?.player.z ?? -246) > -243);
-  await page.keyboard.up("w");
-  await page.screenshot({ path: "test-results/ridge.png" });
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType("resource")
+      .some((r) => r.name.includes("dawn-") && r.duration >= 0),
+  );
+  await expect(page.locator("#load")).toBeVisible();
+  await expect(page.locator("#ridge,section")).toHaveCount(0);
+  await page.keyboard.press("w");
+  await page.screenshot({ path: "test-results/loading-portrait.png" });
+  await page.setViewportSize({ width: 720, height: 432 });
+  await page.screenshot({ path: "test-results/loading-wide.png" });
   expect(await page.evaluate(() => !!window.game?.ready)).toBe(false);
   resume();
   await page.waitForFunction(() => window.game?.ready, null, {
     timeout: 90000,
   });
+  await page.waitForSelector("#load", { state: "detached" });
   await expect(page.locator("#ridge")).toHaveCount(0);
+  await expect(page.locator("#jump")).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .some((r) => r.name.includes("/Arrival-")),
+    ),
+  ).toBe(false);
+  expect(await page.evaluate(() => window.game.player.z)).toBeCloseTo(-246);
+  await page.screenshot({ path: "test-results/first-world.png" });
+  await page.keyboard.down("w");
+  await page.waitForFunction(() => window.game.player.z > -243);
+  await page.keyboard.up("w");
   expect(await page.evaluate(() => window.game.player.z)).toBeGreaterThan(-243);
   expect(errors).toEqual([]);
 });

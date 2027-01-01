@@ -1,6 +1,6 @@
 import tokens from "./art/tokens.css?inline";
 import controls from "./game/input/touch.css?inline";
-import { Arrival } from "./game/Arrival";
+import type { Arrival } from "./game/Arrival";
 import { storage } from "./game/config/storage";
 import type { Survey } from "./sim/height";
 import type { Grove } from "./sim/ecology";
@@ -24,11 +24,22 @@ else {
     )
       return;
     failed = true;
-    if (ridge?.active) {
-      ridge.failed = true;
-      document.getElementById("load")?.remove();
+    clearTimeout(timeout);
+    if (!game?.ready) {
+      // Only a failed 3D boot uses the emergency renderer. A slow transfer
+      // alone must never switch the player to a second visual style.
+      void import("./game/Arrival")
+        .then(({ Arrival }) => {
+          ridge = new Arrival();
+          Object.assign(window, { arrival: ridge });
+          document.getElementById("load")?.remove();
+        })
+        .catch(() => retry(reason));
       return;
     }
+    retry(reason);
+  }
+  function retry(reason: unknown) {
     restart(game?.player, String(reason));
     // The retry is bounded. A tap is always available after a second failure.
     document
@@ -44,21 +55,14 @@ else {
   window.addEventListener("unhandledrejection", (e) =>
     game?.ready ? fault(e.reason) : record(e.reason),
   );
+  let completed = 0;
   const progress = (n: number) => {
+    if (n <= completed) return;
+    completed = n;
     const bar = document.querySelector<HTMLElement>("#load b");
     if (bar) bar.style.width = n + "%";
   };
   async function boot() {
-    try {
-      ridge = new Arrival();
-      Object.assign(window, { arrival: ridge });
-    } catch (error) {
-      record(error);
-    }
-    // Paint the local ridge before evaluating the engine bundle.
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
     const base = new URL("./world/", document.baseURI).href;
     const enabled =
       import.meta.env.PROD &&
@@ -109,20 +113,27 @@ else {
     }
     progress(9);
     const grid = load();
+    // Observe a survey failure even while the renderer module is downloading.
     void grid.catch(fault);
     const { Game } = await import("./game/Game");
     if (failed) return;
     game = new Game();
     Object.assign(window, { game });
-    await game.start(grid, progress, ridge);
+    await game.start(grid, progress, fault);
   }
   const timeout = window.setTimeout(() => {
-    if (!game?.ready && ridge?.active) {
+    if (!game?.ready && !failed) {
       record("Slow startup");
-      document.getElementById("load")?.remove();
-      ridge.failed = true;
+      // Keep loading and offer a manual retry without obscuring the world.
+      document.getElementById("load")?.addEventListener(
+        "pointerdown",
+        () => {
+          if (!game?.ready) restart(game?.player);
+        },
+        { once: true },
+      );
     }
-  }, 25000);
+  }, 45000);
   window.addEventListener("online", () => {
     if (ridge?.failed && ridge.active) restart(ridge.player);
   });

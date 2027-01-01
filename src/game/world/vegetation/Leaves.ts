@@ -2,10 +2,14 @@ import { bind } from "../../materials/library";
 import { Color3, Scene, Vector3, Vector4 } from "@babylonjs/core";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { AtmosphereState } from "../atmosphere/AtmosphereState";
-import { atlas } from "./Atlas";
-export async function leaves(scene: Scene, state: AtmosphereState) {
+import type { DynamicTexture } from "@babylonjs/core";
+export function leaves(
+  scene: Scene,
+  state: AtmosphereState,
+  canopy: DynamicTexture,
+) {
   const m = new CustomMaterial("living foliage", scene);
-  m.diffuseTexture = await atlas(scene);
+  m.diffuseTexture = canopy;
   m.specularColor = Color3.Black();
   m.backFaceCulling = false;
   m.transparencyMode = 1;

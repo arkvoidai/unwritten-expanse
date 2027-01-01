@@ -78,6 +78,13 @@ export async function generate(
     ]);
     return { store, hit, height, drainage, layers };
   });
+  let received = 0;
+  function track<T>(part: Promise<T>) {
+    return part.then((value) => {
+      progress(12 + 4 * ++received);
+      return value;
+    });
+  }
   const [
     { n, reach },
     extension,
@@ -86,12 +93,12 @@ export async function generate(
     hydro,
     { store, hit, height, drainage, layers },
   ] = await Promise.all([
-    resource(base + "manifest.json?v=" + __WORLD__, false),
-    read(base, "reach"),
-    read(base, "karst"),
-    read(base, "channel"),
-    read(base, "water"),
-    source,
+    track(resource(base + "manifest.json?v=" + __WORLD__, false)),
+    track(read(base, "reach")),
+    track(read(base, "karst")),
+    track(read(base, "channel")),
+    track(read(base, "water")),
+    track(source),
   ]);
   if (n !== 2048 || !reach?.cells?.length) throw Error("Incompatible survey");
   progress(38);

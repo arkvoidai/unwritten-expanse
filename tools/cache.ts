@@ -7,7 +7,7 @@ export function cacheBuild(dir: string, world: string) {
   const index = readFileSync(dir + "/index.html", "utf8");
   const core = readdirSync(dir + "/assets")
     .filter((n) =>
-      /^(index|Game|surveyLoader|grid.worker|tile.worker)-.*\.(js|css)$/.test(
+      /^(index|Game|Input|Arrival|dawn|surveyLoader|grid.worker|tile.worker)-.*\.(js|css|webp)$/.test(
         n,
       ),
     )

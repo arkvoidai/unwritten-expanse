@@ -68,8 +68,8 @@
         display: grid;
         place-items: end center;
         padding-bottom: max(9dvh, calc(30px + env(safe-area-inset-bottom)));
-        transition: opacity 0.45s;
-        pointer-events: none;
+        transition: opacity 0.44s ease-out;
+        isolation: isolate;
         z-index: 5;
       }
       #ridge {
@@ -78,9 +78,28 @@
         pointer-events: none;
         transition: opacity 0.28s;
       }
-      #load.streaming {
-        background: transparent;
-        padding-bottom: max(3vh, env(safe-area-inset-bottom));
+      /* A frame from the spawn camera. No stand-in actor or inactive buttons. */
+      #load::before, #load::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      #load::before {
+        background: center / cover no-repeat url("./src/game/dawn.webp");
+      }
+      #load::after {
+        background: radial-gradient(ellipse at 40% 50%, #e7e5df2b, transparent 55%),
+          linear-gradient(transparent 52%, #14212b1c 70%, #12202cc7);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #load::before {
+          animation: approach 16s cubic-bezier(.22,.6,.3,1) both;
+        }
+        @keyframes approach {
+          from { transform: scale(1.045); }
+          to { transform: scale(1); }
+        }
       }
       i {
         width: clamp(112px, 32vw, 210px);
