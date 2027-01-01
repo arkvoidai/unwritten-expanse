@@ -4,7 +4,7 @@ import {
   VertexData,
   Material,
   LoadAssetContainerAsync,
-} from "@babylonjs/core";
+} from "../../engine";
 import { reserve } from "../../debug/memory";
 import { Shape } from "../../../sim/botany";
 export async function replacements(scene: Scene) {

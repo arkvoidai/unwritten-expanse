@@ -12,7 +12,7 @@ import {
   ShadowGenerator,
   Texture,
   VertexData,
-} from "@babylonjs/core";
+} from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { Heightfield, random, clamp } from "../../sim/height";
 import { Grove, tile, stride } from "../../sim/ecology";
@@ -46,7 +46,9 @@ function readMesh(
       normals[i * 3 + j] = a[i * 7 + j + 3] / 32000;
     }
     const occ = a[i * 7 + 6] / 32000;
-    colors.set([occ, occ + wet * 0.26, occ, 1], 4 * i);
+    colors[4 * i] = colors[4 * i + 2] = occ;
+    colors[4 * i + 1] = occ + wet * 0.26;
+    colors[4 * i + 3] = 1;
   }
   const indices = new Uint16Array(buf, at + a.byteLength, length);
   return { positions, normals, colors, indices };
@@ -125,6 +127,9 @@ export async function karst(
     choice: number;
     view: number;
   }[] = [];
+  // Keep full-resolution ledge samples on CPU, but upload unique high
+  // detail buffers only when approaching their existing LOD boundary.
+  const pending = new Map<AbstractMesh, VertexData>();
   const pause = slicer();
   const rock = scene.metadata.device.config.rock;
   for (const [id, mark] of marks.entries()) {
@@ -157,7 +162,8 @@ export async function karst(
         custom && !level
           ? VertexData.ExtractFromMesh(custom)
           : Object.assign(new VertexData(), g);
-      v.applyToMesh(mesh);
+      if (!small && !custom && level === 0) pending.set(mesh, v);
+      else v.applyToMesh(mesh);
       mesh.material = stone;
       mesh.hasVertexAlpha = false;
       mesh.receiveShadows = true;
@@ -345,6 +351,15 @@ export async function karst(
             : distance < rock[2]
               ? 2
               : 3;
+      if (!small && d < rock[0] + 50) {
+        const detail = levels[0] as Mesh,
+          geometry = pending.get(detail);
+        if (geometry) {
+          geometry.applyToMesh(detail);
+          detail.hasVertexAlpha = false;
+          pending.delete(detail);
+        }
+      }
       if (o.choice !== level) {
         levels[o.choice]?.setEnabled(false);
         levels[level]?.setEnabled(true);

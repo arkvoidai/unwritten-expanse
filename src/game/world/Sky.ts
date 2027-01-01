@@ -12,7 +12,7 @@ import {
   CascadedShadowGenerator,
   RawTexture,
   Texture,
-} from "@babylonjs/core";
+} from "../engine";
 import { noise, clamp } from "../../sim/height";
 import { smooth } from "../../sim/astronomy";
 import { AtmosphereState } from "./atmosphere/AtmosphereState";

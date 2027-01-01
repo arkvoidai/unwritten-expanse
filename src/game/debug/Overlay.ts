@@ -11,7 +11,7 @@ import {
   SceneInstrumentation,
   ShadowGenerator,
   CascadedShadowGenerator,
-} from "@babylonjs/core";
+} from "../engine";
 export function overlay(
   scene: Scene,
   canvas: HTMLCanvasElement,

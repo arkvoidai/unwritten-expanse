@@ -15,6 +15,7 @@ export function cacheBuild(dir: string, world: string) {
   const terrain = [
     "folds.bin",
     "reach.bin",
+    "grove.bin",
     "drainage.bin",
     "water.bin",
     "karst.bin",

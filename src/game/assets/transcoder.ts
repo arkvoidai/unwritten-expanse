@@ -8,7 +8,7 @@ import wasmUASTCToRG8_UNORM from "@babylonjs/ktx2decoder/wasm/uastc_rg8_unorm.wa
 import wasmUASTCToRGBA_SRGB from "@babylonjs/ktx2decoder/wasm/uastc_rgba8_srgb_v2.wasm?url";
 import wasmUASTCToRGBA_UNORM from "@babylonjs/ktx2decoder/wasm/uastc_rgba8_unorm_v2.wasm?url";
 import wasmZSTDDecoder from "@babylonjs/ktx2decoder/wasm/zstddec.wasm?url";
-import { KhronosTextureContainer2 } from "@babylonjs/core";
+import { KhronosTextureContainer2 } from "../engine";
 export function configureKTX() {
   const urls = {
     jsDecoderModule,

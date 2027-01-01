@@ -11,7 +11,7 @@ import {
   Vector3,
   ShadowGenerator,
   Animation,
-} from "@babylonjs/core";
+} from "../engine";
 import { Animator, boneName, clipName, State } from "../../sim/animation";
 import { validateManifest } from "./manifest";
 type Spec = {

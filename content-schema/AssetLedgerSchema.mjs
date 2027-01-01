@@ -97,7 +97,7 @@ export const AssetLedgerSchema = {
                 "public/assets/manifest.json",
                 "public/assets/credits.txt",
               ].includes(a.path) ||
-                /^public\/world\/(?:(?:height|masks|folds|drainage|channel|karst|water|rivers|reach)\.bin|manifest\.json|views\.png|fronds\.png|surfaces\.json|(?:colour|orm|relief)(?:1024|2048)\.webp|colour(?:1024|2048)\.ktx2)$/.test(
+                /^public\/world\/(?:(?:height|masks|folds|grove|drainage|channel|karst|water|rivers|reach)\.bin|manifest\.json|views\.png|fronds\.png|surfaces\.json|(?:colour|orm|relief)(?:1024|2048)\.webp|colour(?:1024|2048)\.ktx2)$/.test(
                   a.path,
                 )) &&
               a.author === "The Unwritten Expanse project"),

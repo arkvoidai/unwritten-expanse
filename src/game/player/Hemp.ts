@@ -9,7 +9,7 @@ import {
   Color3,
   Matrix,
   ShadowGenerator,
-} from "@babylonjs/core";
+} from "../engine";
 import { clamp } from "../../sim/height";
 export function hemp(scene: Scene, shadow: ShadowGenerator) {
   const rig = new Skeleton("Blank-born", "hemp", scene),

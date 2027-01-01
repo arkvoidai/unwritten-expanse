@@ -229,5 +229,16 @@
     "attribution": "",
     "size": 570,
     "hash": "54a2d5fe1668af18e74fd2d9cd36043c067c90d80939e6a94b4fcc00b3817278"
+  },
+  {
+    "id": "world-grove",
+    "path": "world/grove.bin",
+    "type": "bin",
+    "license": "Internal procedural output",
+    "author": "The Unwritten Expanse project",
+    "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
+    "attribution": "",
+    "size": 159248,
+    "hash": "4a8c3d6ac5c828eedd013faaf7a1b341180452e1b3980694269ac4114ce4ffc2"
   }
 ]

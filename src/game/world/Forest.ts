@@ -7,7 +7,7 @@ import {
   ShadowGenerator,
   CascadedShadowGenerator,
   Vector3,
-} from "@babylonjs/core";
+} from "../engine";
 import { Heightfield, spawn } from "../../sim/height";
 import { Grove, species, stride, lod } from "../../sim/ecology";
 import { tree } from "../../sim/botany";

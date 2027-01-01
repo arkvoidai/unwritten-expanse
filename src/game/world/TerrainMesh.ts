@@ -1,4 +1,4 @@
-import { Mesh, Scene, Vector2 } from "@babylonjs/core";
+import { Mesh, Scene, Vector2 } from "../engine";
 import { Heightfield, spawn, Survey } from "../../sim/height";
 import { cells as N, parentY, selectTiles, Tile } from "../../sim/lod";
 import { stoneAndGrass } from "./TerrainMaterial";

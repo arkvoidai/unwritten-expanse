@@ -1,4 +1,4 @@
-import { MeshBuilder, Scene, ShaderMaterial, Vector3 } from "@babylonjs/core";
+import { MeshBuilder, Scene, ShaderMaterial, Vector3 } from "../../engine";
 import type { AtmosphereState } from "./AtmosphereState";
 export const skyCode = `
 uniform vec3 solar,lunar,transmission,horizon,weather,phaseLight;

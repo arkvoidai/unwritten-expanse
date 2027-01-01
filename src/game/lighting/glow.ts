@@ -4,7 +4,7 @@ import {
   ShaderMaterial,
   VertexData,
   Engine,
-} from "@babylonjs/core";
+} from "../engine";
 import type { Water } from "../../sim/water";
 import type { Light } from "./LightManager";
 import type { Lighting } from "./Lighting";

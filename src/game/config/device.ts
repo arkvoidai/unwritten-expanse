@@ -1,5 +1,5 @@
 import { storage } from "./storage";
-import { Engine, WebGPUEngine } from "@babylonjs/core";
+import { Engine, WebGPUEngine } from "../engine";
 import { Adaptive, choose, profiles, valid } from "./quality";
 export function device(engine: Engine | WebGPUEngine) {
   const coarse = matchMedia("(pointer:coarse)").matches;

@@ -1,4 +1,4 @@
-import type { Scene } from "@babylonjs/core";
+import type { Scene } from "../engine";
 export function textureBytes(t: {
   width: number;
   height: number;
