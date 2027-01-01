@@ -147,6 +147,11 @@ export function hall(
       0.72,
     );
   for (const [x, y, z, w, h, d] of shell) {
+    // Seat the wooden floor just above the stone apron to avoid coplanar faces.
+    if (y < 0) {
+      beam("timber", x, deck, -271 + z, w, 0.024, d);
+      continue;
+    }
     beam(
       y === 2 && w === 3.5 ? "plaster" : "timber",
       x,

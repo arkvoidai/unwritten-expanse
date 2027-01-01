@@ -161,3 +161,7 @@ export class Adaptive {
     this.reset();
   }
 }
+
+export function webKit(userAgent: string) {
+  return /AppleWebKit/.test(userAgent) && !/Chrom(e|ium)/.test(userAgent);
+}

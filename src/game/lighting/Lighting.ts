@@ -1,3 +1,4 @@
+import { webKit } from "../config/quality";
 import { RawTexture, Scene, Texture, Vector4 } from "@babylonjs/core";
 import type { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import type { AtmosphereState } from "../world/atmosphere/AtmosphereState";
@@ -141,7 +142,11 @@ export function local(m: CustomMaterial, detail = false) {
  fire+=lamp${i}.w*atten*atten*cone*(.18+.82*max(0.,dot(normalW,L)))/(1.+r2)*mix(1.,door,crossWall);
  }}`;
   });
-  if (detail)
+  // WebKit software GL blackens fragments on both skinned and static
+  // receivers when the probe textures are sampled. Keep the projected
+  // light pattern and smooth zone exposure without any extra samplers.
+  const simple = detail && webKit(navigator.userAgent);
+  if (detail && !simple)
     m.AddUniform("irradianceGrid", "sampler2D", lights.probes)
       .AddUniform("cookie", "sampler2D", lights.cookies)
       .AddUniform("envFaces", "sampler2D", lights.environment);
@@ -156,8 +161,17 @@ export function local(m: CustomMaterial, detail = false) {
  vec3 lambert=baseColor.rgb;
  color.rgb*=1.-room*.79;
  ${
-   detail
+   simple
      ? `
+ color.rgb+=room*lambert*vec3(.105,.084,.061);
+ vec2 opening=vec2((abs(lp.x)-1.5)/3.4,(lp.z+274.)/6.);
+ vec2 bars=abs(fract(opening*4.)-.5);
+ float pane=smoothstep(0.,.1,min(min(opening.x,1.-opening.x),min(opening.y,1.-opening.y)));
+ float gridLight=1.-smoothstep(.36,.49,max(bars.x,bars.y));
+ color.rgb+=room*max(normalW.y,0.)*pane*(.22+.78*gridLight)*mix(vec3(.32,.31,.255),vec3(.058,.108,.176),lamplight.x);
+ `
+     : detail
+       ? `
  vec3 grid=clamp((lp-vec3(-4.4,153.02,-275.4))/vec3(2.2,1.7,2.2),vec3(0.),vec3(4.,2.,5.));
  vec2 st=(grid.xy+vec2(.5,.5+3.*floor(grid.z)))/vec2(5.,18.);
  vec4 sh=mix(texture2D(irradianceGrid,st),texture2D(irradianceGrid,st+vec2(0.,1./6.)),fract(grid.z));
@@ -174,7 +188,7 @@ export function local(m: CustomMaterial, detail = false) {
  vec3 env=R.x*R.x*texture2D(envFaces,vec2(idx.x,row)).rgb+R.y*R.y*texture2D(envFaces,vec2(idx.y,row)).rgb+R.z*R.z*texture2D(envFaces,vec2(idx.z,row)).rgb;
  color.rgb+=env*(.04+.13*pow(1.-clamp(dot(normalW,viewDirectionW),0.,1.),4.));
  `
-     : ""
+       : ""
  }
  color.rgb+=lambert*vec3(1.,.676,.365)*fire/(1.+.38*fire);
  color.rgb*=1.+room*lamplight.y*.32;

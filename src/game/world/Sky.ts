@@ -1,3 +1,4 @@
+import { webKit } from "../config/quality";
 import { guardSoftShadows } from "./atmosphere/ShadowShaders";
 import {
   Scene,
@@ -53,13 +54,7 @@ export function dawn(scene: Scene, state: AtmosphereState) {
     !phone &&
     !matchMedia("(pointer:coarse)").matches &&
     !/Android|iPhone|iPad/.test(navigator.userAgent);
-  const pcss =
-    desktop &&
-    !(
-      /AppleWebKit/.test(navigator.userAgent) &&
-      !/Chrom(e|ium)/.test(navigator.userAgent)
-    ) &&
-    !engine.isWebGPU;
+  const pcss = desktop && !webKit(navigator.userAgent) && !engine.isWebGPU;
   if (pcss) {
     shadow.useContactHardeningShadow = true;
     shadow.contactHardeningLightSizeUVRatio = 0.016;
