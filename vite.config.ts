@@ -37,7 +37,10 @@ export default {
           );
         writeFileSync(
           html,
-          index.replace("</head>", early.join("\n") + "</head>"),
+          index.replace(
+            "</head>",
+            `<script>if(location.pathname==="/")document.head.insertAdjacentHTML("beforeend",${JSON.stringify(early.join(""))})</script></head>`,
+          ),
         );
         cacheBuild(dir, world);
         mkdirSync(dir + "/dev/art-bible", { recursive: true });

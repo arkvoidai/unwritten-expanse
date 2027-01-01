@@ -51,13 +51,17 @@ export class Heightfield {
   water?: Water;
   outer?: Uint16Array;
   readonly n: number;
+  data: Float32Array;
+  maps: Uint8Array;
   constructor(
-    public data: Float32Array = Float32Array.from(
+    data: Float32Array = Float32Array.from(
       { length: 513 ** 2 },
       (_, i) => height((i % 513) * 2 - 512, Math.floor(i / 513) * 2 - 512),
     ),
-    public maps: Uint8Array = new Uint8Array(),
+    maps: Uint8Array = new Uint8Array(),
   ) {
+    this.data = data;
+    this.maps = maps;
     this.n = Math.sqrt(data.length);
   }
   private sample(

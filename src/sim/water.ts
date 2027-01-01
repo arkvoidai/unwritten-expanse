@@ -18,10 +18,12 @@ export function dry() {
   };
 }
 export class Water {
-  constructor(
-    readonly path: Station[],
-    readonly ground: (x: number, z: number) => number,
-  ) {}
+  readonly path: Station[];
+  readonly ground: (x: number, z: number) => number;
+  constructor(path: Station[], ground: (x: number, z: number) => number) {
+    this.path = path;
+    this.ground = ground;
+  }
   bankDistance(x: number, z: number) {
     const j = (z - this.path[0].z) * 0.5,
       i = Math.floor(j);
