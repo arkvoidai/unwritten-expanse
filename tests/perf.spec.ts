@@ -48,7 +48,7 @@ test("phone budgets", async ({ page }) => {
     [0, -246, 2.9, 0.04, 0.24],
     [-464, 912, 1.65, 1.2, -0.14],
     [56, 0, 2, -1.57, 0.07],
-    [-272, 784, 1.7, 0.1, 0.17],
+    [0, -259, 1.7, Math.PI, -0.12],
     [0, -630, 339, 0, 0.115],
   ]) {
     const m = await page.evaluate(async ([x, z, h, yaw, pitch]) => {
@@ -60,7 +60,7 @@ test("phone budgets", async ({ page }) => {
       do {
         v.tick(x, z);
       } while (v.stats.busy);
-      c.position.set(x, z === -630 ? h : g.field.at(x, z) + h, z);
+      c.position.set(x, z === -630 ? h : g.player.ground(x, z) + h, z);
       c.rotation.set(pitch, yaw, 0);
       s.render();
       await s.whenReadyAsync();

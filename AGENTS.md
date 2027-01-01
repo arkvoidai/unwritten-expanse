@@ -5,14 +5,14 @@ Run pnpm install and pnpm dev. Check pnpm test, pnpm build, then pnpm test:e2e w
 
 ## Phase I phone budgets
 
-Keep these ceilings for later prompts. Run `pnpm verify` and `pnpm budget` after building. Use the five fixed cameras in tests/perf.spec.ts with software WebGL 2. Gate counts only. Report overruns and fix the workload without raising thresholds. Replace the meadow with the Hermitage shot when its courtyard exists.
+Keep these ceilings for later prompts. Run `pnpm verify` and `pnpm budget` after building. Use the five fixed cameras in tests/perf.spec.ts with software WebGL 2. Gate counts only. Report overruns and fix the workload without raising thresholds.
 
 | Scene or resource | Triangle ceiling | Draw ceiling or limit |
 |---|---:|---:|
 | Start ridge | 620,000 | 265 |
 | Forest interior | 620,000 | 200 |
 | Lake shore | 710,000 | 305 |
-| Courtyard proxy | 460,000 | 180 |
+| Hermitage courtyard | 460,000 | 180 |
 | Spire overlook | 480,000 | 220 |
 | All production JavaScript | | 1,600,000 bytes gzipped |
 | Assets excluding JS, CSS and HTML | | 32,000,000 bytes |
