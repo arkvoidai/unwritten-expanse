@@ -56,8 +56,26 @@ else {
     game?.ready ? fault(e.reason) : record(e.reason),
   );
   let completed = 0;
+  const recovery = new URL(location.href).searchParams.has("recover");
+  let timeout: number;
+  function monitor() {
+    clearTimeout(timeout);
+    if (failed || game?.ready || document.hidden) return;
+    timeout = window.setTimeout(() => {
+      if (document.hidden || failed || game?.ready) return;
+      record("Stalled startup at " + Math.floor(completed));
+      if (!recovery) {
+        const fresh = new URL(location.href);
+        fresh.searchParams.set("recover", "1");
+        location.replace(fresh);
+      } else fault(Error("Startup did not resume"));
+    }, 30000);
+  }
+  document.addEventListener("visibilitychange", monitor);
+
   const progress = (n: number) => {
     if (n <= completed) return;
+    monitor();
     completed = n;
     const bar = document.querySelector<HTMLElement>("#load b");
     if (bar) bar.style.width = n + "%";
@@ -65,6 +83,7 @@ else {
   async function boot() {
     const base = new URL("./world/", document.baseURI).href;
     const enabled =
+      !recovery &&
       import.meta.env.PROD &&
       (new URLSearchParams(location.search).get("cache") ??
         storage("reach-cache")) !== "off";
@@ -79,12 +98,17 @@ else {
           fallback = true;
           clearTimeout(timer);
           worker?.terminate();
+          monitor();
           record("Using local terrain decode");
           import("./game/world/surveyLoader")
-            .then((m) => m.generate(base, enabled, progress))
+            .then((m) => m.generate(base, enabled && !worker, progress))
             .then(resolve, reject);
         };
-        const timer = setTimeout(local, 5000);
+        let timer = setTimeout(local, 5000);
+        if (recovery) {
+          local();
+          return;
+        }
         try {
           worker = new Worker(
             new URL("./game/world/grid.worker.ts", import.meta.url),
@@ -96,8 +120,12 @@ else {
           };
           worker.onmessageerror = local;
           worker.onmessage = ({ data }) => {
+            if (fallback) return;
             clearTimeout(timer);
             if (typeof data === "number") {
+              // The worker's initial handshake does not complete the survey.
+              timer = setTimeout(local, 12000);
+              monitor();
               progress(data);
               return;
             }
@@ -108,8 +136,10 @@ else {
               const job = worker;
               setTimeout(() => job.terminate(), 5000);
             }
-            if (data.error) reject(Error(data.error));
-            else resolve(data);
+            if (data.error) {
+              record(data.error);
+              local();
+            } else resolve(data);
           };
           worker.postMessage({ base, enabled });
         } catch {
@@ -125,21 +155,8 @@ else {
     if (failed) return;
     game = new Game();
     Object.assign(window, { game });
-    await game.start(grid, progress, fault);
+    await game.start(grid, progress, fault, () => failed);
   }
-  const timeout = window.setTimeout(() => {
-    if (!game?.ready && !failed) {
-      record("Slow startup");
-      // Keep loading and offer a manual retry without obscuring the world.
-      document.getElementById("load")?.addEventListener(
-        "pointerdown",
-        () => {
-          if (!game?.ready) restart(game?.player);
-        },
-        { once: true },
-      );
-    }
-  }, 45000);
   window.addEventListener("online", () => {
     if (ridge?.failed && ridge.active) restart(ridge.player);
   });
@@ -147,6 +164,12 @@ else {
     "playable",
     () => {
       clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", monitor);
+      if (recovery) {
+        const clean = new URL(location.href);
+        clean.searchParams.delete("recover");
+        history.replaceState(history.state, "", clean);
+      }
       Reflect.deleteProperty(window, "arrival");
       ridge = undefined;
       void cacheGame();

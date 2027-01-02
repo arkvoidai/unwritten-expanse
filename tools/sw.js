@@ -14,9 +14,16 @@ self.addEventListener("activate", (event) =>
     })(),
   ),
 );
-async function cached(request) {
-  const cache = await caches.open(nameOfCache).catch(() => null);
-  const hit = await cache?.match(request).catch(() => null);
+async function lookup(request) {
+  const cache = await caches.open(nameOfCache);
+  return { cache, hit: await cache.match(request) };
+}
+async function cached(request, event) {
+  // A busy Android storage backend must not keep a healthy network idle.
+  const { cache, hit } = await Promise.race([
+    lookup(request).catch(() => ({})),
+    new Promise((resolve) => setTimeout(() => resolve({}), 500)),
+  ]);
   if (hit) return hit;
   const response = await fetch(request);
   if (
@@ -25,7 +32,10 @@ async function cached(request) {
     response.status === 200 &&
     !response.headers.get("content-type")?.includes("text/html")
   ) {
-    await cache?.put(request, response.clone()).catch(() => {});
+    const write = cache?.put(request, response.clone()).catch(() => {});
+    // Serve the original stream immediately. Background warming stays serial.
+    if (event && write) event.waitUntil(write);
+    else await write;
   }
   return response;
 }
@@ -36,7 +46,7 @@ self.addEventListener("fetch", (event) => {
     url.origin === self.location.origin &&
     urls.includes(url.pathname + url.search)
   )
-    event.respondWith(cached(event.request));
+    event.respondWith(cached(event.request, event));
 });
 self.addEventListener("message", (event) => {
   if (event.data === "warm")

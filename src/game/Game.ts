@@ -76,6 +76,7 @@ export class Game {
     >,
     progress: (n: number) => void,
     fallback: (reason: unknown) => void,
+    cancelled = () => false,
   ) {
     let canvas = document.querySelector("canvas")!,
       engine: Engine | WebGPUEngine,
@@ -135,6 +136,7 @@ export class Game {
       atlas(scene),
       initSurfaces(scene, this.atmosphere),
     ]);
+    if (cancelled()) return;
     scene.metadata.times = Reflect.get(survey, "times");
     const h = (this.field = new Heightfield(survey.data, survey.maps));
 
@@ -253,6 +255,7 @@ export class Game {
     };
     // Warm the spawn collision ring before accepting movement.
     do {
+      if (cancelled()) return;
       this.streamAt(p.x, p.z, 0, 0, rig.yaw);
       if ([...manager.live].every((t) => t.stage === "active")) break;
       await new Promise<void>((r) => setTimeout(r, 1));
@@ -305,6 +308,7 @@ export class Game {
     for (const mesh of scene.meshes)
       if (mesh.isEnabled() && mesh.isVisible) mesh.isReady(true);
     const frame = () => {
+      if (cancelled()) return engine.stopRenderLoop(frame);
       if (this.paused || document.hidden) return;
       const dt = resumed
         ? 1 / 60
