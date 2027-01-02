@@ -1,3 +1,5 @@
+import { volume } from "../atmosphere/mist/volume";
+import type { MistState } from "../atmosphere/mist/MistState";
 import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import "@babylonjs/core/Shaders/postprocess.vertex";
 import { Engine, RawTexture, Scene, ShaderStore, Texture } from "../engine";
@@ -85,33 +87,56 @@ export class PostFXGraph {
           true,
         )
       : null;
-    const ao = depth
-      ? new PostProcess(
-          "Contact",
-          "reachContact",
-          ["strideUV", "projection"],
-          ["sceneZ"],
-          1,
-          null,
-          Texture.BILINEAR_SAMPLINGMODE,
-          engine,
-          false,
-          profile.desktop ? "#define HORIZONS" : null,
-          type,
-        )
-      : null;
-    if (ao && depth)
-      ao.onApply = (e) => {
-        e.setTexture("sceneZ", depth.getDepthMap());
-        e.setFloat2("strideUV", 1 / ao.width, 1 / ao.height);
-        e.setFloat("projection", ao.height / (2 * Math.tan(camera.fov * 0.5)));
+    const mist: MistState = scene.metadata.mist;
+    scene.metadata.airDepth = depth;
+    const air = depth ? volume(scene, depth, type) : null;
+    // The contact pass reads camera Z. Its input stores scattering for Film.
+    const contact = (ratio: number) => {
+      const pass = new PostProcess(
+        "Contact",
+        "reachContact",
+        ["strideUV", "projection", "calculateAO"],
+        ["sceneZ"],
+        ratio,
+        null,
+        Texture.BILINEAR_SAMPLINGMODE,
+        engine,
+        false,
+        profile.desktop ? "#define HORIZONS" : null,
+        Engine.TEXTURETYPE_UNSIGNED_BYTE,
+      );
+      pass.onApply = (e) => {
+        e.setFloat("calculateAO", +on("ao"));
+        e.setTexture("sceneZ", depth!.getDepthMap());
+        e.setFloat2("strideUV", 1 / air!.width, 1 / air!.height);
+        e.setFloat(
+          "projection",
+          air!.height / (2 * Math.tan(camera.fov * 0.5)),
+        );
       };
+      return pass;
+    };
+    const normal = depth ? contact(profile.desktop ? 0.25 : 0.125) : null;
+    const reduced = depth ? contact(profile.desktop ? 0.125 : 0.0625) : null;
+    let ao = normal;
     const finish = (ratio: number) =>
       new PostProcess(
         "Film",
         "reachFinal",
-        ["modes", "lens", "look", "params", "pixel", "lowPixel", "compare"],
-        ["sourceRGB", "sceneZ", "atlas"],
+        [
+          "modes",
+          "lens",
+          "look",
+          "params",
+          "pixel",
+          "lowPixel",
+          "compare",
+          "mistUV",
+          "sunDisk",
+          "skyTint",
+          "drops",
+        ],
+        ["sourceRGB", "sceneZ", "atlas", "fogLayer"],
         ratio,
         null,
         Texture.BILINEAR_SAMPLINGMODE,
@@ -125,7 +150,7 @@ export class PostFXGraph {
     let useAO = false;
     const bind = (pass: PostProcess) => {
       pass.onApply = (e) => {
-        const source = useAO ? ao! : direct;
+        const source = useAO ? air! : direct;
         const w = source.width,
           h = source.height;
         const a = atmosphere.current;
@@ -135,6 +160,23 @@ export class PostFXGraph {
         e.setTextureFromPostProcess("sourceRGB", source);
         e.setTexture("sceneZ", depth?.getDepthMap() ?? lut);
         e.setTexture("atlas", lut);
+        if (useAO) e.setTextureFromPostProcess("fogLayer", ao!);
+        else e.setTexture("fogLayer", lut);
+        e.setFloat2(
+          "mistUV",
+          useAO ? 1 / ao!.width : 0,
+          useAO ? 1 / ao!.height : 0,
+        );
+        e.setFloat4(
+          "sunDisk",
+          mist.disk.u,
+          mist.disk.v,
+          useAO && !engine.isWebGPU ? 0 : mist.radial,
+          mist.drop,
+        );
+        e.setColor3("skyTint", scene.fogColor);
+        e.setFloat("drops", mist.time);
+
         e.setFloat2("pixel", 1 / w, 1 / h);
         e.setFloat2("lowPixel", 1 / pass.width, 1 / pass.height);
         e.setFloat("compare", control.bypass ? 2 : control.split ? 0.5 : -1);
@@ -169,7 +211,7 @@ export class PostFXGraph {
             ((hdr ? 8 : 4) + 4) *
             (source.samples > 1 ? source.samples + 1 : 1) +
           (depth && !scene.metadata.mistDepth ? w * h * 8 : 0) +
-          (useAO ? pass.width * pass.height * 4 : 0);
+          (useAO ? (pass.width * pass.height + ao!.width * ao!.height) * 4 : 0);
       };
     };
     bind(direct);
@@ -178,29 +220,39 @@ export class PostFXGraph {
     scene.onBeforeRenderObservable.add(() => {
       const adapt = scene.metadata.device.adapt;
       control.pressure = adapt.postLoss;
-      const wanted = !!ao && on("ao");
+      const wanted = !!air && (on("ao") || mist.enabled);
+      const next = mist.loss >= 3 ? reduced : normal;
+      if (useAO && next !== ao) {
+        camera.detachPostProcess(ao!);
+        camera.attachPostProcess(next!, 1);
+      }
+      ao = next;
       if (depth && !scene.metadata.mistDepth)
         depth.enabled = wanted || (gameplay.mode !== "play" && on("dof"));
       if (wanted !== useAO) {
         if (useAO) {
+          camera.detachPostProcess(air!);
           camera.detachPostProcess(ao!);
           camera.detachPostProcess(resolve);
           camera.attachPostProcess(direct, 0);
         } else {
           camera.detachPostProcess(direct);
-          camera.attachPostProcess(ao!, 0);
-          camera.attachPostProcess(resolve, 1);
+          camera.attachPostProcess(air!, 0);
+          camera.attachPostProcess(ao!, 1);
+          camera.attachPostProcess(resolve, 2);
         }
         useAO = wanted;
       }
-      const first = useAO ? ao! : direct;
+      const first = useAO ? air! : direct;
       const samples = on("aa") ? profile.msaa : 1;
       if (first.samples !== samples) first.samples = samples;
       control.msaa = first.samples;
     });
     return Object.assign(control, {
       ready: () =>
-        direct.isReady() && resolve.isReady() && (!ao || ao.isReady()),
+        direct.isReady() &&
+        resolve.isReady() &&
+        (!air || (air.isReady() && normal!.isReady() && reduced!.isReady())),
     });
   }
 }
