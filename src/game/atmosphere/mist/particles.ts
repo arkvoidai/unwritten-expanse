@@ -167,6 +167,9 @@ export function particlesInAir(
   mesh.material = mat;
   mesh.isPickable = false;
   mesh.alwaysSelectAsActiveMesh = true;
+  // A partial draw is no longer a global submesh. Transparent sorting
+  // still needs the batch bounds when adaptive quality halves its indices.
+  mesh.subMeshes[0].setBoundingInfo(mesh.getBoundingInfo());
   const fx = new Vector4(),
     drift = new Vector4(),
     zone = new Vector4(),
