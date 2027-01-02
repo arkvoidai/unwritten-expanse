@@ -127,9 +127,15 @@ test("Compare the same scene buffer through each image pass", async ({
           "lanterns should exceed the HDR threshold",
         ).toBe(false);
       let errors = 0;
-      for (let n = 0; n < data.length; n += 4)
-        if (Math.abs(data[n] - data[n + 1] - raw[n] + raw[n + 1]) > 55)
+      for (let n = 0; n < data.length; n += 4) {
+        // An 8-bit capture loses chroma where HDR channels saturate. Use
+        // the same film shoulder without the colour grade at those pixels.
+        const ref = raw[n] === 255 || raw[n + 1] === 255
+          ? pixels.grade.data
+          : raw;
+        if (Math.abs(data[n] - data[n + 1] - ref[n] + ref[n + 1]) > 55)
           errors++;
+      }
       expect
         .soft(errors / (width * height), "unexpected chroma drift")
         .toBeLessThan(0.001);
