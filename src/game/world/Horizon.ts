@@ -1,3 +1,4 @@
+import {fields,mistNames} from "../atmosphere/mist/MistState"
 import {
   Mesh,
   Scene,
@@ -99,6 +100,7 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
  uniform mat4 worldViewProjection;varying vec3 vPositionW;varying vec4 shade;
  void main(){vPositionW=position;shade=color;gl_Position=worldViewProjection*vec4(position,1.);}`,
       fragmentSource: `precision highp float;
+ ${fields}
  varying vec3 vPositionW;varying vec4 shade;uniform vec4 vEyePosition,vFogInfos;uniform vec3 vFogColor;uniform vec4 direct;
  void main(){
  vec3 n=normalize(vec3(shade.z,.68,shade.w));
@@ -112,8 +114,8 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
  gl_FragColor=vec4(pow(max(color.rgb,vec3(0.)),vec3(2.2)),color.a);}`,
     },
     {
-      attributes: ["position", "color"],
-      uniforms: [
+      attributes: ["position", "color"],samplers:["airAtlas"],
+      uniforms: [...mistNames,
         "worldViewProjection",
         "vFogInfos",
         "vFogColor",
@@ -122,6 +124,7 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
       ],
     },
   );
+  scene.metadata.mist.bind(m);
   m.backFaceCulling = false;
   mesh.material = m;
   const eye = new Vector4(),

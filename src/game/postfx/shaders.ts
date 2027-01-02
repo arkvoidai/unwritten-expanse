@@ -6,8 +6,10 @@ varying vec2 vUV;
 uniform sampler2D sceneZ;
 uniform vec2 strideUV;
 uniform float projection;
+uniform float calculateAO;
 float zAt(vec2 p){return texture2D(sceneZ,p).r;}
 void main(){
+ if(calculateAO<.5){gl_FragColor=vec4(1.);return;}
  float z=zAt(vUV);
  if(!(z>.12 && z<65.)){gl_FragColor=vec4(1.);return;}
  float radius=clamp(projection*.55/z,3.,32.);
@@ -47,6 +49,11 @@ uniform sampler2D atlas;
 uniform vec4 modes,lens,look,params;
 uniform vec2 pixel,lowPixel;
 uniform float compare;
+uniform sampler2D fogLayer;
+uniform vec2 mistUV;
+uniform vec4 sunDisk;
+uniform vec3 skyTint;
+uniform float drops;
 vec3 tap(vec2 p){return max(vec3(0.),texture2D(sourceRGB,p).rgb);}
 float luma(vec3 c){return dot(c,vec3(.213,.715,.072));}
 vec3 bright(vec3 c){return c*smoothstep(1.08,2.1,luma(c));}
@@ -75,6 +82,20 @@ float contact(float z){
  total+=texture2D(textureSampler,pos).r*k;weight+=k;
  }
  return total/weight;
+}
+vec2 airGather(float z){
+ vec2 base=floor(vUV/mistUV-.5),f=fract(vUV/mistUV-.5);
+ float denom=.0001;
+ vec2 total=vec2(0.);
+ for(int i=0;i<4;i++){
+ vec2 at=vec2(mod(float(i),2.),floor(float(i)*.5));
+ vec2 pos=(base+at+.5)*mistUV;
+ vec2 w=mix(1.-f,f,at);
+ float dz=abs(texture2D(sceneZ,pos).r-z);
+ float k=w.x*w.y*exp(-dz/(.5+.12*z));
+ total+=texture2D(fogLayer,pos).rg*k;denom+=k;
+ }
+ return total/denom;
 }
 void main(){
  vec3 c=tap(vUV);
@@ -108,6 +129,24 @@ void main(){
  if(lens.w>0.){
  vec2 fringe=(vUV-.5)*pixel*.55;
  c.rb=mix(c.rb,vec2(tap(vUV+fringe).r,tap(vUV-fringe).b),.38);
+ }
+ if(mistUV.x>0.){
+ vec2 fog=airGather(texture2D(sceneZ,vUV).r);
+ vec3 hue=pow(skyTint,vec3(2.2));
+ c=mix(c,hue,fog.x)+hue*vec3(1.13,1.,.88)*fog.y;
+ }
+ if(sunDisk.z>0.001){
+ vec2 delta=(sunDisk.xy-vUV)*.045;
+ float beam=0.;
+ for(int i=1;i<=8;i++)beam+=smoothstep(.34,1.14,luma(tap(vUV+delta*float(i))));
+ c+=vec3(1.,.93,.83)*beam*.013*sunDisk.z*exp(-length(delta)*51.);
+ }
+ if(sunDisk.w>0.){
+ vec2 uv=vUV*vec2(9.,6.)+vec2(0.,drops*.15);
+ float seed=fract(sin(dot(floor(uv),vec2(21.7,7.63)))*476.5);
+ vec2 r=fract(uv)-vec2(.22+.56*seed,.5);
+ float mask=smoothstep(.83,1.,seed)*(1.-smoothstep(.045,.10,length(r)));
+ c=mix(c,tap(vUV-r*.21)+.04*max(0.,r.y*10.),mask*sunDisk.w*.4);
  }
  if(modes.x>0.)c=film(c*params.x);
  c=pow(max(vec3(0.),c),vec3(1./2.2));

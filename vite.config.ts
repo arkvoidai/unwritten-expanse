@@ -1,3 +1,4 @@
+import {airMap} from "./tools/world-gen/mist";
 import {gradeAtlas} from "./tools/grade";
 import { arrival } from "./tools/arrival";
 import { cacheBuild, version } from "./tools/cache";
@@ -59,6 +60,7 @@ export default {
   base: "./",
   build: { target: "es2022" },
   define: {
+    __AIR__: JSON.stringify(airMap()),
     __GRADE__: JSON.stringify(gradeAtlas()),
     __BASIS__: JSON.stringify(
       JSON.parse(readFileSync("public/world/surfaces.json", "utf8")).ktx,

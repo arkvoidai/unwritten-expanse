@@ -1,6 +1,8 @@
+import {fields,mistNames} from "../../atmosphere/mist/MistState"
 import { MeshBuilder, Scene, ShaderMaterial, Vector3 } from "../../engine";
 import type { AtmosphereState } from "./AtmosphereState";
 export const skyCode = `
+${fields}
 uniform vec3 solar,lunar,transmission,horizon,weather,phaseLight;
 uniform float clockAngle;
 float hash(vec2 v){
@@ -56,6 +58,21 @@ vec3 skyRadiance(vec3 d){float h=max(0.,d.y),mu=clamp(dot(d,solar),-1.,1.);
  sky+=(beyond+.105*exp(-length(d-lunar)*12.))*night*(1.-cloud)*smoothstep(.0,.15,h);
  }
 
+if(d.y>.004 && vapour.w>.001){
+ vec2 base=skyEye.xz+d.xz*max(80.,1250.-skyEye.y)/max(.025,d.y);
+ vec2 cu=(base-vapour.xy)/2400.;
+ float mass=texture2D(airAtlas,cu).b;
+ float shape=smoothstep(.59,.74,mass+vapour.w*.36);
+ float lit=clamp(.52+4.*(mass-texture2D(airAtlas,cu+solar.xz*.026).b),.05,1.);
+ float rim=pow(max(0.,mu),9.)*(1.-shape);
+ vec3 cloudTint=horizon*mix(.73,1.12,lit)+transmission*(rim*.22+phaseLight.z*.09);
+ float cirrus=0.;
+ if(sunMist.w>.5){
+ vec2 upper=(base-vapour.xy*1.8)*vec2(.00021,.00135);
+ cirrus=.23*smoothstep(.56,.76,texture2D(airAtlas,upper).b);
+ }
+ sky=mix(sky,cloudTint,min(.94,shape*.87+cirrus)*smoothstep(.02,.16,d.y)*smoothstep(.0,.16,vapour.w));
+ }
 return sky;
 }`;
 const fragmentSource = `precision highp float;
@@ -79,8 +96,8 @@ export function dome(scene: Scene, state: AtmosphereState) {
       fragmentSource,
     },
     {
-      attributes: ["position"],
-      uniforms: [
+      attributes: ["position"],samplers:["airAtlas"],
+      uniforms: [...mistNames,
         "worldViewProjection",
         "solar",
         "lunar",
@@ -98,6 +115,7 @@ export function dome(scene: Scene, state: AtmosphereState) {
   bindSky(material, state);
 }
 export function bindSky(material: ShaderMaterial, state: AtmosphereState) {
+  material.getScene().metadata.mist.bind(material);
   const sun = new Vector3(),
     moon = new Vector3(),
     light = new Vector3(),
