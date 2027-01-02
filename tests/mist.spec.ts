@@ -108,6 +108,8 @@ test("Air columns, sun projection and spray at fixed cameras", async ({
       const { data, width, height } = decode(r.first, "-air");
       const next = decode(r.second, "").data;
       const off = r.baseline ? decode(r.baseline, "-off").data : null;
+      const luma = (p: Buffer, i: number) =>
+        0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
       let delta = 0,
         low = 0,
         high = 0,
@@ -115,11 +117,11 @@ test("Air columns, sun projection and spray at fixed cameras", async ({
       for (let y = 0; y < height; y++)
         for (let x = 0; x < width; x++) {
           const j = (y * width + x) * 4;
-          delta += Math.abs(data[j + 1] - next[j + 1]);
-          total += data[j + 1];
+          delta += Math.abs(luma(data, j) - luma(next, j));
+          total += luma(data, j);
           if (off && x > 0.35 * width && x < 0.65 * width) {
             const l =
-              (data[j + 1] - off[j + 1]) / (width * 0.3 * height * 0.14);
+              (luma(data, j) - luma(off, j)) / (width * 0.3 * height * 0.14);
             if (y > 0.37 * height && y < 0.51 * height) low += l;
             if (y > 0.1 * height && y < 0.24 * height) high += l;
           }
@@ -147,13 +149,33 @@ test("Air columns, sun projection and spray at fixed cameras", async ({
     c.rotation.set(-Math.asin(sy), Math.atan2(sx, sz), 0);
     s.render();
     const centre = { ...m.disk, radial: m.radial };
+    const sun = document.querySelector("canvas")!.toDataURL();
     c.rotation.y += 0.15;
     s.render();
     const left = m.disk.u;
     c.rotation.y += Math.PI;
     s.render();
-    return { centre, left, away: m.radial };
+    const away = m.radial;
+    const { x, y, z } = g.waters.audio.waterfall;
+    c.position.set(x, y + 2, z - 7);
+    c.rotation.set(-0.2, 0, 0);
+    s.render();
+    const near = m.drop,
+      plunge = document.querySelector("canvas")!.toDataURL();
+    s.metadata.device.adapt.postLoss = 5;
+    s.render();
+    return { centre, left, away, sun, near, plunge, shed: m.drop };
   });
+  writeFileSync(
+    info.outputPath("sun.png"),
+    Buffer.from(ray.sun.split(",")[1], "base64"),
+  );
+  writeFileSync(
+    info.outputPath("plunge.png"),
+    Buffer.from(ray.plunge.split(",")[1], "base64"),
+  );
+  expect(ray.near).toBeGreaterThan(0);
+  expect(ray.shed).toBe(0);
   expect(ray.centre.u).toBeCloseTo(0.5, 2);
   expect(ray.centre.v).toBeCloseTo(0.5, 2);
   expect(ray.centre.radial).toBeGreaterThan(0);
