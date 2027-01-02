@@ -122,3 +122,6 @@ aside select {
   background: #fff9;
   color: #24272c;
 }
+aside details label {display:inline-flex; align-items:center; min-height:42px; padding:0 7px;}
+aside details input[type=checkbox] {width:20px;height:20px;margin-right:5px}
+aside summary {padding:10px 0;cursor:pointer}

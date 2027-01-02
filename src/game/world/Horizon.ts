@@ -109,7 +109,7 @@ export function horizon(scene: Scene, h: Heightfield, state: AtmosphereState) {
  #define FOG
  #define OUTER_RANGES
  ${air}
- gl_FragColor=color;}`,
+ gl_FragColor=vec4(pow(max(color.rgb,vec3(0.)),vec3(2.2)),color.a);}`,
     },
     {
       attributes: ["position", "color"],

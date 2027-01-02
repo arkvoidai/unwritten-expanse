@@ -28,3 +28,5 @@ jobs:
         run: pnpm exec playwright test tests/materials.spec.ts
       - name: Check diagonal streaming, surface coverage and resource recovery
         run: pnpm exec playwright test tests/stream.spec.ts
+      - name: Compare post effects across twenty camera and time combinations
+        run: pnpm exec playwright test tests/postfx.spec.ts

@@ -55,13 +55,13 @@ vec3 skyRadiance(vec3 d){float h=max(0.,d.y),mu=clamp(dot(d,solar),-1.,1.);
  }
  sky+=(beyond+.105*exp(-length(d-lunar)*12.))*night*(1.-cloud)*smoothstep(.0,.15,h);
  }
- sky+=(hash(gl_FragCoord.xy)-.5)/255.;
+
 return sky;
 }`;
 const fragmentSource = `precision highp float;
 varying vec3 ray;
 ${skyCode}
-void main(){gl_FragColor=vec4(skyRadiance(normalize(ray)),1.);}`;
+void main(){gl_FragColor=vec4(pow(max(skyRadiance(normalize(ray)),vec3(0.)),vec3(2.2)),1.);}`;
 export function dome(scene: Scene, state: AtmosphereState) {
   const sky = MeshBuilder.CreateSphere(
     "sky",
