@@ -32,3 +32,5 @@ jobs:
         run: pnpm exec playwright test tests/postfx.spec.ts
       - name: Check dawn pooling, waterfall spray and sun direction
         run: pnpm exec playwright test tests/mist.spec.ts
+      - name: Check weather, shelter, wet stone and lightning duration
+        run: pnpm exec playwright test tests/weather.spec.ts
