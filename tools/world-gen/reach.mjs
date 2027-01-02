@@ -3,8 +3,9 @@ import { noise, clamp } from "../../src/sim/relief.ts";
 import { relief, erode } from "./generate.mjs";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import {scatter,grade} from "../../src/game/ruins/sites.ts"
-import {sample} from "../../src/sim/reach.ts"
+import { scatter, grade } from "../../src/game/ruins/sites.ts";
+import { compose } from "../../src/game/ruins/kit.ts";
+import { sample } from "../../src/sim/reach.ts";
 export function extend(plan, stations, save, core, wet) {
   const n = 1025,
     p = { ...plan, rimStart: 9000, droplets: 165000 };
@@ -53,21 +54,38 @@ export function extend(plan, stations, save, core, wet) {
     }
 
   const marks = JSON.parse(readFileSync("world/landmarks.json"));
-  const t=performance.now()
-  const index=(x,z)=>1024+x/2+(1024+z/2)*2048
-  const outer=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>2048
-  const sites=scatter(plan.seed,(x,z)=>outer(x,z)?sample(raw,x,z):core[index(x,z)]/64,
-    (x,z)=>outer(x,z)?regions[region(x,z)][3]:wet[index(x,z)]/255,[...marks,...stations.map(s=>({...s,radius:s.r}))])
-  for(const s of sites)if(outer(s.x,s.z))grade(s,raw,1025,8,32);else grade(s,core,2048,2,64)
-  console.log("Ruin siting and grading ms/site",(performance.now()-t)/sites.length,sites.slice(0,3).map(s=>[s.x,s.z,s.slope]))
-  save("reach.bin",gzipSync(raw))
+  const t = performance.now();
+  const index = (x, z) => 1024 + x / 2 + (1024 + z / 2) * 2048;
+  const outer = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 2048;
+  const sites = scatter(
+    plan.seed,
+    (x, z) => (outer(x, z) ? sample(raw, x, z) : core[index(x, z)] / 64),
+    (x, z) => (outer(x, z) ? regions[region(x, z)][3] : wet[index(x, z)] / 255),
+    [...marks, ...stations.map((s) => ({ ...s, radius: s.r }))],
+  );
+  for (const s of sites)
+    if (outer(s.x, s.z)) grade(s, raw, 1025, 8, 32);
+    else grade(s, core, 2048, 2, 64);
+  console.log(
+    "Ruin siting and grading ms/site",
+    (performance.now() - t) / sites.length,
+    sites.slice(0, 3).map((s) => [s.x, s.z, s.slope]),
+  );
+  const bake = performance.now();
+  const blocks = sites.reduce((n, s) => n + compose(s).blocks.length, 0);
+  console.log(
+    "Ruin layout validation ms/site",
+    (performance.now() - bake) / sites.length,
+    blocks,
+    "stones",
+  );
+  save("reach.bin", gzipSync(raw));
   return {
     extent: 4096,
     step: 8,
-    cells: manifest(
-      marks,
-      stations,
-      [...JSON.parse(readFileSync("world/stamps.json")),...sites],
-    ),
+    cells: manifest(marks, stations, [
+      ...JSON.parse(readFileSync("world/stamps.json")),
+      ...sites,
+    ]),
   };
 }

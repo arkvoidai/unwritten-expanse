@@ -1,6 +1,6 @@
 import { Water, dry } from "./water";
 import { clamp, spawn } from "./height";
-import { Space } from "./space";
+import { Space, support } from "./space";
 import { M } from "../game/config/movement";
 export type Ground = (x: number, z: number) => number;
 export class Intent {
@@ -67,8 +67,9 @@ export class CharacterController {
       M.height + 0.1,
     );
     if (!hit) return h;
-    if (hit.top > this.y + (this.air ? 0.001 : M.step) + 1e-6) return Infinity;
-    return Math.max(h, hit.top);
+    const top = support(hit,x,z)
+    if (top > this.y + (this.air ? 0.001 : M.step) + 1e-6) return Infinity;
+    return Math.max(h, top);
   }
   step(i: Intent, yaw = 0) {
     this.landed = 0;
