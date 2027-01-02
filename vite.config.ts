@@ -74,6 +74,7 @@ export default {
       ...files("vegetation"),
       ...files("lighting"),
       ...(existsSync("public/assets/weather") ? files("weather") : []),
+      ...(existsSync("public/assets/ruins") ? files("ruins") : []),
     ]),
   },
 };

@@ -18,8 +18,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 2535431,
-    "hash": "99268390bb0d0f33bbceee65e9f27329518eb085d9c233674ee14ccfdc7c6eb6"
+    "size": 2535146,
+    "hash": "ad9a4bc374af71e3742832072bf3af36d143c7cd0c84007a92b6be6bc014e37b"
   },
   {
     "id": "world-folds",
@@ -29,8 +29,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 3978065,
-    "hash": "5c4ae0ea1e424c3e14c8003a86272f01ec91816f78e086664956280623077e4d"
+    "size": 3977418,
+    "hash": "2010ff135b853e17ef930357a621b4a3472500cd3b5746b5f6ed80ce20c1c2ee"
   },
   {
     "id": "world-height",
@@ -40,8 +40,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 4509339,
-    "hash": "9e52d6cac4743bbc396d02dfee15b4e77f6076fab884513f065474336fb613e2"
+    "size": 4507914,
+    "hash": "c0f5013680250ea35eb84dcc308d4eceed711d711c56f1027641d50c0a4b11dd"
   },
   {
     "id": "world-karst",
@@ -62,8 +62,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 192023,
-    "hash": "c12094b8fd1141c7512a3a5c39ec3233352cd65b30c27f680bf264bab8f6758c"
+    "size": 198820,
+    "hash": "e15b00f1b2360d5cfd20e59045aa1d96d319fda0c228e045498a2ecbe27ab0a4"
   },
   {
     "id": "world-masks",
@@ -73,8 +73,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 10564625,
-    "hash": "69cc610f33958571db5df66da8c307077cc07fdf0ec26ab69f1cef0a079a4ea1"
+    "size": 10561899,
+    "hash": "675f9d9edbe8e37960992a56734d7fc7b1692be40f43091634d927ef8b704105"
   },
   {
     "id": "world-rivers",
@@ -84,8 +84,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 274813,
-    "hash": "057eb1cd6180d869ff0626182bcbef45840925f69c44b2dcd3cc6c13fa0e8b3b"
+    "size": 274831,
+    "hash": "fd5a948272fa45b2e5fc3dba2947a6c47b6c16333cce4d94a914d4cf9f51a9de"
   },
   {
     "id": "world-views",
@@ -117,8 +117,8 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 1758841,
-    "hash": "d47b42f447e289cfa9746c0a39aa06efcdf9d3c4e3b63720bbe0321a203bb3c0"
+    "size": 1758118,
+    "hash": "98edb4d42d6e12e15e40cf501f770a04993cbc49f07478b2f68a22fcfe5ffe36"
   },
   {
     "id": "surface-colour1024-webp",
@@ -238,7 +238,7 @@
     "author": "The Unwritten Expanse project",
     "sourceURL": "https://github.com/arkvoidai/unwritten-expanse/tree/main/tools",
     "attribution": "",
-    "size": 159248,
-    "hash": "4a8c3d6ac5c828eedd013faaf7a1b341180452e1b3980694269ac4114ce4ffc2"
+    "size": 159432,
+    "hash": "96abc4c780166ebfb6d5970a6be39f8b8e067345c2d09e72456eb3fcabcaf897"
   }
 ]

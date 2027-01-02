@@ -1,7 +1,21 @@
 export type Solid = { x: number; z: number; bottom: number; top: number } & (
-  | { kind: "box"; halfX: number; halfZ: number }
+  | {
+      kind: "box";
+      halfX: number;
+      halfZ: number;
+      // Hash by the world AABB, narrow-phase in the rotated block frame.
+      frame?: { c: number; s: number; w: number; d: number; ramp: boolean };
+    }
   | { kind: "cylinder"; radius: number }
 );
+// The capsule meets each stair nose before the foot reaches it. Ramp up
+// over that contact radius, leaving the standing surface at its true height.
+export function support(c: Solid, x: number, z: number) {
+  const f = c.kind === "box" ? c.frame : undefined;
+  if (!f?.ramp) return c.top;
+  const forward = (x - c.x) * f.s + (z - c.z) * f.c + f.d;
+  return c.top - 0.2 * Math.min(1, Math.max(0, -forward / 0.24));
+}
 // Horizontal hash. Queries return existing handles or segment fractions.
 export class Space {
   cells = new Map<number, Solid[]>();
@@ -54,14 +68,19 @@ export class Space {
         for (let k = 0; k < b.length; k++) {
           const c = b[k];
           if (c.top <= y || c.bottom >= y + h) continue;
-          const dx = Math.abs(x - c.x),
-            dz = Math.abs(z - c.z);
+          const f = c.kind === "box" ? c.frame : undefined,
+            u = x - c.x,
+            v = z - c.z;
+          const dx = Math.abs(f ? u * f.c - v * f.s : u),
+            dz = Math.abs(f ? u * f.s + v * f.c : v);
           const q =
             c.kind === "box"
-              ? Math.max(0, dx - c.halfX) ** 2 + Math.max(0, dz - c.halfZ) ** 2
+              ? Math.max(0, dx - (f?.w ?? c.halfX)) ** 2 +
+                Math.max(0, dz - (f?.d ?? c.halfZ)) ** 2
               : Math.max(0, Math.sqrt(dx * dx + dz * dz) - c.radius) ** 2;
-          const v = Math.max(0, y + r - c.top, c.bottom - y - h + r);
-          if (q + v * v < r * r && (!best || best.top < c.top)) best = c;
+          const vertical = Math.max(0, y + r - c.top, c.bottom - y - h + r);
+          if (q + vertical * vertical < r * r && (!best || best.top < c.top))
+            best = c;
         }
       }
     return best;
@@ -113,16 +132,21 @@ export class Space {
               hi = Math.min(hi, (-b + Math.sqrt(D)) / a);
             }
           } else {
-            const w = c.halfX + r,
-              d = c.halfZ + r;
-            if ((!dx && Math.abs(u) > w) || (!dz && Math.abs(v) > d)) continue;
-            if (dx) {
-              lo = Math.max(lo, -u / dx - w / Math.abs(dx));
-              hi = Math.min(hi, -u / dx + w / Math.abs(dx));
+            const f = c.frame,
+              w = (f?.w ?? c.halfX) + r,
+              d = (f?.d ?? c.halfZ) + r;
+            const U = f ? u * f.c - v * f.s : u,
+              V = f ? u * f.s + v * f.c : v,
+              X = f ? dx * f.c - dz * f.s : dx,
+              Z = f ? dx * f.s + dz * f.c : dz;
+            if ((!X && Math.abs(U) > w) || (!Z && Math.abs(V) > d)) continue;
+            if (X) {
+              lo = Math.max(lo, -U / X - w / Math.abs(X));
+              hi = Math.min(hi, -U / X + w / Math.abs(X));
             }
-            if (dz) {
-              lo = Math.max(lo, -v / dz - d / Math.abs(dz));
-              hi = Math.min(hi, -v / dz + d / Math.abs(dz));
+            if (Z) {
+              lo = Math.max(lo, -V / Z - d / Math.abs(Z));
+              hi = Math.min(hi, -V / Z + d / Math.abs(Z));
             }
           }
           if (lo <= hi) hit = lo;

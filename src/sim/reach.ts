@@ -73,7 +73,7 @@ export function manifest(
       stamps,
       buildings: stamps.filter((s) => s.kind === "building").map((s) => s.id),
       colliders: ["ground", "trunks", ...marks],
-      poi: marks,
+      poi: [...marks,...stamps.filter(s=>s.kind==="building").map(s=>s.id)],
       indoor: false,
     };
   });

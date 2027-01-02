@@ -103,6 +103,18 @@ export function overlay(
       ? "End flight"
       : "Flight · 60 m/s");
   panel.append(grid, "X ", fields[0], " Z ", fields[1], jump, fast);
+  const sites = document.createElement("select")
+  sites.setAttribute("aria-label","Ruin approach")
+  sites.add(new Option("Ruin approach",""))
+  const poi=scene.metadata.ruins.poi
+  for(const site of poi) sites.add(new Option(site.id+" · "+site.name,site.id))
+  sites.onchange=()=>{
+    const site=poi[sites.selectedIndex-1]
+    if(!site)return
+    fields[0].value=String(site.x)
+    fields[1].value=String(site.z-10)
+  }
+  jump.before(sites)
   credits.onclick = async () => {
     rights.hidden = !rights.hidden;
     if (!rights.hidden && !rights.textContent)
