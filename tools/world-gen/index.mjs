@@ -16,12 +16,13 @@ const original = generate(n, p, log);
 const { q } = original;
 const stations = channel(q, n, original.flow, original.rivers);
 carve(q, n, stations);
-const { names, maps, rivers, flow } = derive(q, n);
-const hydro = hydroMap(q, n, stations);
-log("derive");
 const path = "public/world/";
 mkdirSync(path, { recursive: true });
 const save = (file, data) => writeFileSync(path + file, data);
+const reach=extend(p,stations,save,q,original.maps[3]);log("outer regions");
+const { names, maps, rivers, flow } = derive(q, n);
+const hydro = hydroMap(q, n, stations);
+log("derive");
 const delta = new Uint8Array(q.length * 2);
 for (let i = 0; i < q.length; i++) {
   const d = q[i] - (i % n ? q[i - 1] : 0);
@@ -56,7 +57,7 @@ for (const [file, data] of [
   save(file + ".bin", packed);
   console.log(file, packed.length);
 }
-const reach=extend(p,stations,save);log("outer regions");
+
 save(
   "manifest.json",
   JSON.stringify({
