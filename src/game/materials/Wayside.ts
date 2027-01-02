@@ -206,7 +206,7 @@ function leafMaterial(scene: Scene) {
   m.diffuseTexture = tex;
   m.alphaCutOff = 0;
   m.AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
-    .AddUniform("weatherWS", "vec2", scene.metadata.library.weather)
+    .AddUniform("weatherWS", "vec2", scene.metadata.library.weather).AddUniform("wetFlow","vec4",scene.metadata.library.wetFlow)
     .Fragment_Custom_Diffuse(
       `
  #define REACH_RELATIVE
@@ -220,7 +220,7 @@ function leafMaterial(scene: Scene) {
  vec4 maskWS=texture2D(diffuseSampler,(originWS+.5+localWS*(widthWS-1.))/sizeWS);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
  if(maskWS.a<.47+.06*grain||smoothstep(28.,48.,length(vPositionW-vEyePosition.xyz))>grain)discard;
- baseColor.rgb=mix(maskWS.rgb*(.71+.40*localWS.y+.13*sin(vPositionW.x*11.+mapOrigin.x*11.))*(1.-.22*weatherWS.x),vec3(.85),weatherWS.y*.44);
+ baseColor.rgb=mix(maskWS.rgb*(.71+.40*localWS.y+.13*sin(vPositionW.x*11.+mapOrigin.x*11.))*(1.-.22*weatherWS.x),vec3(.85),weatherWS.y*smoothstep(wetFlow.x-60.,wetFlow.x+75.,vPositionW.y+mapOrigin.y)*.44*max(0.,normalW.y));
  normalW=normalize(normalW+vec3(.34*sin(localWS.x*6.28),.29,0.));
  `,
     )

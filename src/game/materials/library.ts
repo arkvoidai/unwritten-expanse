@@ -1,5 +1,5 @@
 import { local } from "../lighting/Lighting";
-import { Color3, Scene, Texture, Vector2, Vector3 } from "../engine";
+import { Color3, Scene, Texture, Vector2, Vector3,Vector4 } from "../engine";
 import { CustomMaterial } from "@babylonjs/materials/custom/customMaterial";
 import { cost, fit, Grade, Surface, surfaces } from "./registry";
 import { memory } from "../debug/memory";
@@ -11,6 +11,7 @@ class Library {
   grade: Grade;
   bytes: number;
   weather = new Vector2();
+  wetFlow=new Vector4()
   light = new Vector3();
   maps: Texture[] = [];
   constructor(
@@ -37,6 +38,7 @@ class Library {
     this.grade = fit(phone && tier === "high" ? "medium" : tier, capacity);
     this.bytes = cost(this.grade);
     state.subscribe((s) => {
+      this.wetFlow.set(state.weather.snowLine,state.weather.puddle,state.weather.rain,this.scene.metadata.mist.time);
       this.weather.set(state.weather.wetness, state.weather.snow);
       this.light.set(s.sr * s.flux, s.sg * s.flux, s.sb * s.flux);
     });
@@ -142,7 +144,7 @@ export function bind(m: CustomMaterial, extra = "", after = "") {
   m.AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .AddUniform("reachSun", "vec3", scene.metadata.horizonSun)
     .AddUniform("reachFlux", "vec3", lib.light)
-    .AddUniform("weatherWS", "vec2", lib.weather)
+    .AddUniform("weatherWS", "vec2", lib.weather).AddUniform("wetFlow","vec4",lib.wetFlow)
     .AddUniform("huesMap", "sampler2D", lib.maps[0])
     .AddUniform("fineMap", "sampler2D", lib.maps[1]);
   if (useORM) m.AddUniform("ormMap", "sampler2D", lib.maps[2]);
@@ -229,11 +231,25 @@ export function bind(m: CustomMaterial, extra = "", after = "") {
  }
  float macroWS=.5+.25*sin(pos.x*.42+sin(pos.z*.32))+.25*sin(pos.y*.74+pos.z*.41);
  float wetWS=clamp(weatherWS.x*damp+.14*(1.-detailWS.b)*macroWS,0.,1.);
- float snowWS=weatherWS.y*(id==6.?.4:1.)*smoothstep(.24,.84,N.y)*(.65+.35*detailWS.b);
+ float roofWS=step(abs(pos.x),6.6)*step(abs(pos.z+271.),6.5)*step(pos.y,157.1);
+ wetWS*=1.-roofWS;
+ float puddle=wetFlow.y*smoothstep(.965,.999,N.y)*smoothstep(.34,.72,macroWS+.19*detailWS.b)*(1.-roofWS);
+ if(wetFlow.z>.01 && nearWS>.01 && abs(N.y)<.94 && roofWS<.5){
+ vec3 slide=vec3(0.,-1.,0.)+N*N.y;
+ vec2 flowUV=vec2(dot(pos.xz,normalize(vec2(-N.z,N.x)+.00001))*5.,pos.y*.7);
+ float phase=fract(wetFlow.w*.57);
+ vec2 stream=vec2(dot(slide.xz,vec2(.11,.08)),slide.y);
+ float line=mix(noiseWS(flowUV-stream*phase),noiseWS(flowUV-stream*fract(phase+.5)),abs(2.*phase-1.));
+ wetWS+=nearWS*wetFlow.z*.42*smoothstep(.53,.83,line);
+ }
+ wetWS=clamp(wetWS+puddle,0.,1.);
+ float snowWS=weatherWS.y*smoothstep(wetFlow.x-60.,wetFlow.x+75.,pos.y)*(id==6.?.4:1.)*smoothstep(.24,.84,N.y)*(.65+.35*detailWS.b);
  N=bumpWS(N,(detailWS.rg-.5)*nearWS*.96);
  rgb*=mix(1.,ormWS.r,nearWS*.72)*(.94+.12*macroWS)*(1.-wetWS*.35);
  rgb=mix(rgb,vec3(.83,.86,.89),snowWS);
- rm=vec2(clamp(ormWS.g+.08*(macroWS-.5)-wetWS*.46+.22*snowWS,.24,.97),ormWS.b);
+ rgb+=puddle*vec3(.11,.13,.15)*pow(1.-max(0.,dot(N,normalize(mapOrigin-pos))),2.);
+
+ rm=vec2(clamp(ormWS.g-.28*puddle+.08*(macroWS-.5)-wetWS*.46+.22*snowWS,.24,.97),ormWS.b);
  }
  ${low ? "" : reflection}`,
   );

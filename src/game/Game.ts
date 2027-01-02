@@ -33,7 +33,9 @@ export interface PoseOffsets {
   lean: number;
   squash: number;
 }
+import {Weather} from "./weather/Weather"
 export class Game {
+  weather!:Weather;
   readonly atmosphere = new AtmosphereState();
   lighting!: ReturnType<typeof dawn>;
   setTimeOfDay(hours: number) {
@@ -253,6 +255,7 @@ export class Game {
       if ([...manager.live].every((t) => t.stage === "active")) break;
       await new Promise<void>((r) => setTimeout(r, 1));
     } while (true);
+    this.weather=scene.metadata.weather=new Weather(scene,this.atmosphere,shadow,h,this.water,vegetation.data);
     this.debug = overlay(scene, canvas, reason, this.atmosphere, shadow, p);
     // No movement, stale gestures or touch controls behind the first frame.
     let input: Input | undefined;
@@ -363,6 +366,7 @@ export class Game {
       sun.position.copyFrom(focus).subtractInPlace(sun.direction.scale(200));
       if (this.ready && !document.hidden)
         this.atmosphere.advance(Math.min(1, engine.getDeltaTime() / 1000));
+      this.weather.update(dt,focus);
       carry(input?.lantern ?? false);
       this.waters.update(p, dt);
       scene.metadata.scheduled = true;

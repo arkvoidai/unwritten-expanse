@@ -54,6 +54,7 @@ uniform vec2 mistUV;
 uniform vec4 sunDisk;
 uniform vec3 skyTint;
 uniform float drops;
+uniform vec4 rainFilm;
 vec3 tap(vec2 p){return max(vec3(0.),texture2D(sourceRGB,p).rgb);}
 float luma(vec3 c){return dot(c,vec3(.213,.715,.072));}
 vec3 bright(vec3 c){return c*smoothstep(1.08,2.1,luma(c));}
@@ -141,6 +142,15 @@ void main(){
  for(int i=1;i<=8;i++)beam+=smoothstep(.34,1.14,luma(tap(vUV+delta*float(i))));
  c+=vec3(1.,.93,.83)*beam*.013*sunDisk.z*exp(-length(delta)*51.);
  }
+ if(rainFilm.x>.025){
+ // The distant veil uses independent phases per column and pixel-width filtering.
+ vec2 grid=vec2((vUV.x+vUV.y*rainFilm.z*.055)*92.,vUV.y*5.+rainFilm.w*2.6);
+ float offset=fract(sin(floor(grid.x)*78.51)*434.8);
+ float stream=fract(grid.y+offset*23.);
+ float aa=max(.13,fwidth(grid.x)*.65);
+ float streak=(1.-smoothstep(0.,aa,abs(fract(grid.x)-.5)))*smoothstep(.78,.96,stream)*(1.-smoothstep(.96,1.,stream));
+ c=mix(c,pow(skyTint,vec3(2.2)),.13*streak*rainFilm.x*offset);
+ }
  if(sunDisk.w>0.){
  vec2 uv=vUV*vec2(9.,6.)+vec2(0.,drops*.15);
  float seed=fract(sin(dot(floor(uv),vec2(21.7,7.63)))*476.5);
@@ -148,6 +158,8 @@ void main(){
  float mask=smoothstep(.83,1.,seed)*(1.-smoothstep(.045,.10,length(r)));
  c=mix(c,tap(vUV-r*.21)+.04*max(0.,r.y*10.),mask*sunDisk.w*.4);
  }
+ c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),rainFilm.y*.085);
+ c*=vec3(1.-.032*rainFilm.y,1.,1.+.015*rainFilm.y);
  if(modes.x>0.)c=film(c*params.x);
  c=pow(max(vec3(0.),c),vec3(1./2.2));
  if(look.w>0.)c=lut(c,1.)*look.x+lut(c,2.)*look.y+lut(c,3.)*look.z;

@@ -19,10 +19,10 @@ const vertexSource = `
 precision highp float;
 attribute vec3 position;
 attribute vec2 uv;
-uniform mat4 worldViewProjection;
+uniform mat4 worldViewProjection;uniform vec2 flood;
 varying vec3 vPositionW;
 varying vec2 stream;
-void main(){vPositionW=position;stream=uv;gl_Position=worldViewProjection*vec4(position,1.);}`;
+void main(){vPositionW=position;vPositionW.y+=flood.x;stream=uv;gl_Position=worldViewProjection*vec4(vPositionW,1.);}`;
 const fragmentSource = `
 precision highp float;
 varying vec3 vPositionW;
@@ -30,7 +30,7 @@ varying vec2 stream;
 uniform vec4 vEyePosition,vFogInfos;
 uniform vec3 vFogColor,impact;
 uniform vec2 wakeOrigin;
-uniform float seconds;
+uniform float seconds;uniform vec2 flood;
 uniform sampler2D hydro,patterns,wake,probe,relief;
 ${skyCode}
 vec3 reflection(vec3 p,vec3 r){
@@ -60,7 +60,7 @@ void main(){
  if(!sheet&&depth<.018)discard;
  vec2 flow=cell.gb*2.-1.;
  vec2 plane=sheet?vec2(p.x,p.y*.27):p.xz;
- float rate=sheet?3.6:stream.x;
+ float rate=(sheet?3.6:stream.x)*(1.+.4*flood.y);
  vec2 velocity=sheet?vec2(0.,-1.6):flow*rate*.19+vec2(.021,.013);
  float time=seconds*.46;
  float t=fract(time),b=fract(time+.5);
@@ -83,19 +83,20 @@ void main(){
  vec3 radiance;
  float alpha;
  if(sheet){
- float strand=grain(vec2(p.x*2.3,p.y*.048+seconds*1.9));
+ float strand=grain(vec2(p.x*2.3,p.y*.048+seconds*(1.9+.6*flood.y)));
  float lace=grain(vec2(p.x*6.2,p.y*.23+seconds*6.));
  radiance=mix(vec3(.24,.34,.38),vec3(.95,.97,.97),clamp(strand*.89+lace*.4+shift.x*.34,0.,1.))*light;
- alpha=(1.-smoothstep(.69+.15*strand,1.,abs(stream.x)))*(.23+.65*strand+.12*lace);
+ alpha=(1.+.21*flood.y)*(1.-smoothstep(.69+.15*strand,1.,abs(stream.x)))*(.23+.65*strand+.12*lace);
  }else{
  float bentDepth=texture2D(hydro,(p.xz+257.+shift*min(1.6,depth))/512.).r*12.75;
  vec3 trans=exp(-vec3(.87,.36,.27)*bentDepth);
  float bed=grain((p.xz+shift*.24)*4.3);
  vec3 body=mix(vec3(.037,.121,.145),vec3(.26,.32,.27)*(.71+.42*bed),trans)*light;
+ body=mix(body,vec3(.23,.22,.135)*light,.49*flood.y);
  radiance=mix(body,reflection(p,ref),fresnel);
  float spec=pow(max(0.,dot(ref,solar)),275.);
  radiance+=spec*transmission*phaseLight.x*1.5;
- radiance=mix(radiance,vec3(.88,.924,.94)*light,foam*.92);
+ radiance=mix(radiance,vec3(.88,.924,.94)*light,min(1.,foam*(.92+.37*flood.y)));
  alpha=smoothstep(.01,.21,depth)*clamp(1.-exp(-.61*depth)+fresnel+.6*foam,.15,1.);
  if(vFogInfos.w>.02){radiance=vec3(.16,.41,.46)*light*(.86+.4*ripple.b);alpha=.92;}
  }
@@ -204,7 +205,7 @@ export function surface(
         "vEyePosition",
         "vFogInfos",
         "vFogColor",
-        "impact",
+        "impact","flood",
         "wakeOrigin",
         "seconds",
         "solar",

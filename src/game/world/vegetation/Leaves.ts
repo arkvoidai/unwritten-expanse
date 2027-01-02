@@ -48,6 +48,7 @@ export function leaves(
  float cellID=floor(uv.x*8.)+8.*floor((1.-uv.y)*8.);
  float leaf=cellID==0.||((cellID==4.||cellID==5.)&&plantInfo.w==3.)?0.:1.;
  trunk=vec3(fract(uv.x*8.)+root.x*.11,position.y,plantInfo.w==3.?6.:(plantInfo.w==1.||plantInfo.w==4.?5.:4.));
+ worldPos.y-=leaf*wetFlow.z*.07*color.a;
  worldPos.xz+=breeze.xz*(gust*(.0021*h*h+.07*blade*color.a)+leaf*.031*color.a*sin(phase*4.+position.x*3.));
  if(blade>.5){
  vec2 shove=repel(worldPos.xyz+mapOrigin,actor0)+repel(worldPos.xyz+mapOrigin,actor1)+repel(worldPos.xyz+mapOrigin,actor2)+repel(worldPos.xyz+mapOrigin,actor3);
@@ -70,7 +71,7 @@ export function leaves(
  finishSurface(baseColor.rgb,normalW,reachRM,coord,trunk.z,vPositionW+mapOrigin,.58);
  }else{
  baseColor.rgb/=max(.5,baseColor.a);
- baseColor.rgb=mix(baseColor.rgb*(1.-weatherWS.x*.18),vec3(.86,.88,.9),weatherWS.y*max(0.,normalW.y));
+ baseColor.rgb=mix(baseColor.rgb*(1.-weatherWS.x*.18),vec3(.86,.88,.9),weatherWS.y*smoothstep(wetFlow.x-60.,wetFlow.x+75.,vPositionW.y+mapOrigin.y)*max(0.,normalW.y));
  }
  baseColor.rgb*=season*vec3(foliage.z,.46+.54*foliage.z,.66+.34*foliage.z);
  `);

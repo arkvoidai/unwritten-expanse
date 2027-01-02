@@ -62,10 +62,11 @@ if(d.y>.004 && vapour.w>.001){
  vec2 base=skyEye.xz+d.xz*max(80.,1250.-skyEye.y)/max(.025,d.y);
  vec2 cu=(base-vapour.xy)/2400.;
  float mass=texture2D(airAtlas,cu).b;
- float shape=smoothstep(.59,.74,mass+vapour.w*.36);
+ float front=.5+.26*sin(dot(base,vec2(.0019,.0011))-weatherCell.x*.0009)+.22*sin(dot(base,vec2(-.0012,.0026))-weatherCell.x*.0006);
+ float shape=smoothstep(.59,.74,mass+vapour.w*.36+weatherCell.y*(.24*front+.085));
  float lit=clamp(.52+4.*(mass-texture2D(airAtlas,cu+solar.xz*.026).b),.05,1.);
  float rim=pow(max(0.,mu),9.)*(1.-shape);
- vec3 cloudTint=horizon*mix(.73,1.12,lit)+transmission*(rim*.22+phaseLight.z*.09);
+ vec3 cloudTint=horizon*mix(.73,1.12,lit)*(1.-.29*weatherCell.y*front)+transmission*(rim*.22+phaseLight.z*.09);
  float cirrus=0.;
  if(sunMist.w>.5){
  vec2 upper=(base-vapour.xy*1.8)*vec2(.00021,.00135);
