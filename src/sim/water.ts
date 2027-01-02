@@ -18,6 +18,8 @@ export function dry() {
   };
 }
 export class Water {
+  runoff = 0;
+  get rise(){return this.runoff*.22}
   readonly path: Station[];
   readonly ground: (x: number, z: number) => number;
   constructor(path: Station[], ground: (x: number, z: number) => number) {
@@ -44,14 +46,14 @@ export class Water {
       a = this.path[i],
       b = this.path[i + 1],
       f = j - i;
-    const surface = a.y + f * (b.y - a.y),
+    const surface = this.rise + a.y + f * (b.y - a.y),
       depth = surface - this.ground(x, z);
     if (depth <= 0) return out;
     out.isWater = true;
     out.surfaceY = surface;
     out.depth = depth;
     out.type = f < 0.5 ? a.type : b.type;
-    out.flowSpeed = a.speed + f * (b.speed - a.speed);
+    out.flowSpeed = (a.speed + f * (b.speed - a.speed))*(1+.4*this.runoff);
     if (out.flowSpeed > 0) {
       const dx = a.x - b.x,
         dz = a.z - b.z,
