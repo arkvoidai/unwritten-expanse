@@ -190,7 +190,7 @@ export function wayside(
   cards.mount(scene, leaves, "Pass ferns");
   return leaves;
 }
-function leafMaterial(scene: Scene) {
+export function leafMaterial(scene: Scene) {
   const m = new CustomMaterial("Wall creeper", scene);
   m.backFaceCulling = false;
   m.transparencyMode = Material.MATERIAL_ALPHATEST;
@@ -264,5 +264,6 @@ export class Cards {
     mesh.material = m;
     mesh.receiveShadows = true;
     mesh.addLODLevel(56, null);
+    return mesh;
   }
 }

@@ -1,3 +1,4 @@
+import {settlements} from "./ruins/Ruins"
 import {particlesInAir} from "./atmosphere/mist/particles"
 import {PostFXGraph,type Effects} from "./postfx/PostFX";
 import { Lighting } from "./lighting/Lighting";
@@ -211,6 +212,7 @@ export class Game {
       (this.stream =
       scene.metadata.stream =
         new StreamingManager(h.cells!, lands, this.lighting.phone ? 2 : 4));
+    scene.metadata.ruins=await settlements(scene,manager,vegetation.space,shadow);
     const q = manager.queue;
     const waterNodes = this.waters.meshes.map((mesh) => ({
       mesh,
