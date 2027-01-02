@@ -5,33 +5,59 @@ import { populate, replay } from "../../sim/ecology";
 import { Heightfield } from "../../sim/height";
 import { decode } from "../../sim/height";
 import { gunzipSync } from "fflate";
-async function resource(url: string, binary: boolean) {
+// Retry a stalled transfer, not a slow but advancing connection. A worker can
+// be killed between headers and the last chunk, so signal bytes as well.
+async function resource(
+  url: string,
+  binary: boolean,
+  tick: (fraction: number) => void,
+) {
   for (let attempt = 0; ; attempt++) {
-    const abort = new AbortController(),
-      timeout = setTimeout(() => abort.abort(), attempt ? 30000 : 18000);
+    const abort = new AbortController();
+    let timeout: ReturnType<typeof setTimeout>;
+    const reset = () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => abort.abort(), attempt ? 16000 : 6500);
+    };
+    reset();
     try {
       const res = await fetch(url + (attempt ? "&refresh=1" : ""), {
         signal: abort.signal,
         cache: attempt ? "reload" : "default",
       });
-      if (!res.ok) throw Error("World request " + res.status);
+      if (!res.ok || res.headers.get("content-type")?.includes("text/html"))
+        throw Error("World request " + res.status);
       if (!binary) return await res.json();
-      if (typeof DecompressionStream === "undefined" || !res.body)
-        return gunzipSync(new Uint8Array(await res.arrayBuffer()));
-      const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      const total = Number(res.headers.get("content-length"));
+      let bytes = 0;
+      const body =
+        res.body && typeof TransformStream !== "undefined"
+          ? res.body.pipeThrough(
+              new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+                transform(chunk, controller) {
+                  bytes += chunk.byteLength;
+                  reset();
+                  tick(total > 0 ? Math.min(1, bytes / total) : 0);
+                  controller.enqueue(chunk);
+                },
+              }),
+            )
+          : res.body;
+      if (!body || typeof DecompressionStream === "undefined" || attempt)
+        return gunzipSync(
+          new Uint8Array(await (body ? new Response(body) : res).arrayBuffer()),
+        );
+      return new Uint8Array(
+        await new Response(
+          body.pipeThrough(new DecompressionStream("gzip")),
+        ).arrayBuffer(),
+      );
     } catch (error) {
       if (attempt) throw error;
     } finally {
-      clearTimeout(timeout);
+      clearTimeout(timeout!);
     }
   }
-}
-async function read(
-  base: string,
-  name: string,
-): Promise<Uint8Array<ArrayBuffer>> {
-  return resource(base + name + ".bin?v=" + __WORLD__, true);
 }
 // Cache the exact row deltas and seven derived maps, never a player save.
 // A partial write or evicted entry falls back to the authoritative binaries.
@@ -57,6 +83,36 @@ export async function generate(
   pending?: Promise<void>[],
 ) {
   const start = performance.now();
+  const fractions = new Map<string, number>();
+  let lastSignal = 0;
+  function track(name: string, fraction: number, done = false) {
+    fractions.set(name, Math.max(fractions.get(name) ?? 0, fraction));
+    const now = performance.now();
+    if (!done && now - lastSignal < 180) return;
+    lastSignal = now;
+    let sum = 0;
+    for (const f of fractions.values()) sum += f;
+    progress(12 + 3 * sum);
+  }
+  function read(
+    name: "manifest",
+  ): Promise<{ n: number; reach: { cells: import("../../sim/reach").Cell[] } }>;
+  function read(name: string): Promise<Uint8Array<ArrayBuffer>>;
+  async function read(name: string) {
+    const bin = name !== "manifest";
+    const data = await resource(
+      base +
+        name +
+        (bin ? ".bin" : ".json") +
+        "?v=" +
+        __WORLD__ +
+        (enabled ? "" : "&fresh=1"),
+      bin,
+      (f) => track(name, f),
+    );
+    track(name, 1, true);
+    return data;
+  }
   // Start all independent requests together. A slow storage backend must
   // not gate a healthy network.
   const cached = Promise.race([
@@ -66,7 +122,9 @@ export async function generate(
   const source = cached.then(async (store) => {
     const [rows, layers] = store?.cached ?? [];
     const hit = rows?.byteLength === 8388608 && layers?.byteLength === 29360128;
-    if (hit)
+    if (hit) {
+      track("folds", 1, true);
+      track("drainage", 1, true);
       return {
         store,
         hit,
@@ -74,9 +132,10 @@ export async function generate(
         layers,
         drainage: new Uint8Array(),
       };
+    }
     const [height, drainage] = await Promise.all([
-      read(base, "folds"),
-      read(base, "drainage"),
+      read("folds"),
+      read("drainage"),
     ]);
     return { store, hit, height, drainage, layers };
   });
@@ -89,14 +148,7 @@ export async function generate(
     const field = decode(data.height, masks, 2048);
     return { ...data, field, masks, decodeMs: performance.now() - start };
   });
-  const recipe = read(base, "grove").catch(() => undefined);
-  let received = 0;
-  function track<T>(part: Promise<T>) {
-    return part.then((value) => {
-      progress(12 + 4 * ++received);
-      return value;
-    });
-  }
+  const recipe = read("grove").catch(() => undefined);
   const [
     { n, reach },
     extension,
@@ -106,12 +158,12 @@ export async function generate(
     { store, hit, height, field, masks, decodeMs },
     decisions,
   ] = await Promise.all([
-    track(resource(base + "manifest.json?v=" + __WORLD__, false)),
-    track(read(base, "reach")),
-    track(read(base, "karst")),
-    track(read(base, "channel")),
-    track(read(base, "water")),
-    track(terrain),
+    read("manifest"),
+    read("reach"),
+    read("karst"),
+    read("channel"),
+    read("water"),
+    terrain,
     recipe,
   ]);
   if (n !== 2048 || !reach?.cells?.length) throw Error("Incompatible survey");
@@ -120,9 +172,10 @@ export async function generate(
 
   if (!hit && store) {
     for (const [i, bytes] of [height, masks].entries()) {
-      void store.cache
+      const writing = store.cache
         .put(store.paths[i], new Response(bytes.buffer as ArrayBuffer))
         .catch(() => {});
+      pending?.push(writing);
     }
   }
   const groveKey = base + "grove";

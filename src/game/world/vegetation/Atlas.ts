@@ -5,6 +5,8 @@ import { random } from "../../../sim/height";
 import { heights } from "../../../sim/ecology";
 import { tree, widths } from "../../../sim/botany";
 export async function atlas(scene: Scene) {
+  const silhouettes = new Image();
+  silhouettes.src = surfaceURL("fronds.png");
   const texture = new DynamicTexture(
     "canopy",
     2048,
@@ -86,8 +88,6 @@ export async function atlas(scene: Scene) {
       if (i === 0 && r() < 0.08) leaf(x, y, 4 * r(), 7 * r(), r(), "#aab09972");
     }
   }
-  const silhouettes = new Image();
-  silhouettes.src = surfaceURL("fronds.png");
   await silhouettes.decode();
   for (const [index, row] of [
     [15, 2],

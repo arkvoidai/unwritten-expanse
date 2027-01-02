@@ -1,5 +1,5 @@
 import { Cards, wayside } from "../materials/Wayside";
-import { material } from "../materials/library";
+import { material, surfaceURL } from "../materials/library";
 import { slicer } from "../slice";
 import {
   Color3,
@@ -56,7 +56,7 @@ function readMesh(
 function cards(scene: Scene) {
   const m = new CustomMaterial("Octahedral limestone", scene);
   const t = new Texture(
-    "./world/views.png?v=" + __WORLD__,
+    surfaceURL("views.png"),
     scene,
     false,
     false,

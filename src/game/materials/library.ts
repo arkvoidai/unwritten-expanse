@@ -6,7 +6,8 @@ import { memory } from "../debug/memory";
 import type { AtmosphereState } from "../world/atmosphere/AtmosphereState";
 
 export const surfaceURL = (file: string) =>
-  "./world/" + file + "?v=" + __WORLD__;
+  "./world/" + file + "?v=" + __WORLD__ +
+  (new URLSearchParams(location.search).has("recover") ? "&fresh=1" : "");
 class Library {
   grade: Grade;
   bytes: number;

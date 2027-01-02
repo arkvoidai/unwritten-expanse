@@ -110,3 +110,62 @@ test("blocked WebGL keeps the ridge controllable", async ({ page }) => {
   await page.keyboard.up("w");
   await expect(page.locator("#ridge")).toBeVisible();
 });
+
+test("a terrain worker going silent after progress recovers the full game", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 520 });
+  await page.addInitScript(() => {
+    const RealWorker = window.Worker;
+    window.Worker = class extends RealWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        if (String(url).includes("grid.worker")) {
+          this.addEventListener(
+            "message",
+            (e) => {
+              if (typeof e.data !== "number" || e.data > 28)
+                e.stopImmediatePropagation();
+            },
+            true,
+          );
+        }
+      }
+    };
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.waitForFunction(() => window.game?.ready, null, {
+    timeout: 120000,
+  });
+  await page.waitForSelector("#load", { state: "detached" });
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .some((r) => r.name.includes("surveyLoader-")),
+    ),
+  ).toBe(true);
+  await expect(page.locator("#ridge")).toHaveCount(0);
+  await expect(page.locator("#jump")).toBeVisible();
+  const z = await page.evaluate(() => window.game.player.z);
+  const client = await page.context().newCDPSession(page);
+  for (const [type, y] of [
+    ["touchStart", 407],
+    ["touchMove", 320],
+  ] as const)
+    await client.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: [{ id: 1, x: 63, y }],
+    });
+  await page.waitForFunction((z) => window.game.player.z > z + 0.3, z, {
+    timeout: 30000,
+  });
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.screenshot({ path: "test-results/worker-recovered.png" });
+  expect(errors).toEqual([]);
+});
