@@ -230,10 +230,10 @@ export function reach(
     const distance = Vector3.Distance(c, impact);
     audio.roar = Math.max(0, 1 - distance / 140);
     spray.emitRate =
-      distance < 480
+      distance < 480 && scene.metadata.mist.enabled && !under
         ? scene.metadata.device.config.particles *
           0.44 *
-          (scene.metadata.device.adapt.group >= 3 ? 0.5 : 1)
+          (scene.metadata.mist.loss >= 2 ? 0.5 : 1)
         : 0;
     const s = state.current;
     for (const system of [spray, splash, bubbles]) {

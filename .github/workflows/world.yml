@@ -30,3 +30,5 @@ jobs:
         run: pnpm exec playwright test tests/stream.spec.ts
       - name: Compare post effects across twenty camera and time combinations
         run: pnpm exec playwright test tests/postfx.spec.ts
+      - name: Check dawn pooling, waterfall spray and sun direction
+        run: pnpm exec playwright test tests/mist.spec.ts

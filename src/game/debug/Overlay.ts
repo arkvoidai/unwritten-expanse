@@ -112,6 +112,15 @@ export function overlay(
   };
   const slider = panel.querySelector("input")!;
   const fx=scene.metadata.post; controls(panel,fx,scene,canvas);
+  const mist=scene.metadata.mist
+  const air=document.createElement("details")
+  air.innerHTML='<summary>Atmosphere</summary><label><input type="checkbox" checked> Mist and clouds</label><label>Density <input type="range" min="0" max="2" value="1" step=".05"></label><label>Cloud cover <input type="range" min="0" max="1" value=".33" step=".01"></label><button>Use weather</button>'
+  const [visible,density,cloud]=air.querySelectorAll("input")
+  visible.onchange=()=>mist.enabled=visible.checked
+  density.oninput=()=>mist.density=density.valueAsNumber
+  cloud.oninput=()=>mist.coverage=cloud.valueAsNumber
+  air.querySelector("button")!.onclick=()=>{mist.coverage=null;mist.density=1;density.value="1";cloud.value=String(.33+.66*clock.current.cloud);mist.enabled=visible.checked=true}
+  panel.querySelector("details")!.after(air)
   const freeze = () => {
     clock.setTimeScale(0);
     pause.textContent = "Resume";
@@ -241,6 +250,7 @@ export function overlay(
         ([key, n]) => key + " " + n.toFixed(2) + " ms",
       ),
       `FX ${fx.hdr?"HDR":"LDR"} · ${fx.msaa}× · ${(fx.bytes/1048576).toFixed(1)} MiB · shed ${fx.pressure}`,
+      `Air ${mist.settings.steps?mist.settings.steps+" steps 1/"+mist.settings.divisor:"analytic"} · ${mist.live} sprites + ${scene.getActiveParticles()} particles`,
       ...log,
       scene.metadata.textureFallback ? "Vertex fallback" : "",
     ]

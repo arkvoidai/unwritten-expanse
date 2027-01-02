@@ -1,3 +1,4 @@
+import {particlesInAir} from "./atmosphere/mist/particles"
 import {PostFXGraph,type Effects} from "./postfx/PostFX";
 import { Lighting } from "./lighting/Lighting";
 import { hall } from "./lighting/Hall";
@@ -178,6 +179,7 @@ export class Game {
       this.atmosphere,
       this.lighting.phone,
     );
+    particlesInAir(scene,h,this.water,this.waters.audio.waterfall)
     const carry = hall(
       scene,
       shadow,
