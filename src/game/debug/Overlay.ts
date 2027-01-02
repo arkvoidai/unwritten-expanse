@@ -113,6 +113,7 @@ export function overlay(
   const slider = panel.querySelector("input")!;
   const fx=scene.metadata.post; controls(panel,fx,scene,canvas);
   const mist=scene.metadata.mist
+  const weather=scene.metadata.weather;weather.controls(panel)
   const air=document.createElement("details")
   air.innerHTML='<summary>Atmosphere</summary><label><input type="checkbox" checked> Mist and clouds</label><label>Density <input type="range" min="0" max="2" value="1" step=".05"></label><label>Cloud cover <input type="range" min="0" max="1" value=".33" step=".01"></label><button>Use weather</button>'
   const [visible,density,cloud]=air.querySelectorAll("input")
@@ -251,6 +252,7 @@ export function overlay(
       ),
       `FX ${fx.hdr?"HDR":"LDR"} · ${fx.msaa}× · ${(fx.bytes/1048576).toFixed(1)} MiB · shed ${fx.pressure}`,
       `Air ${mist.settings.steps?mist.settings.steps+" steps 1/"+mist.settings.divisor:"analytic"} · ${mist.live} sprites + ${scene.getActiveParticles()} particles`,
+      `Weather ${weather.state.kind} · ${weather.state.temperature.toFixed(1)} °C · ${weather.rain.count} drops · wet ${weather.state.wetness.toFixed(2)}`,
       ...log,
       scene.metadata.textureFallback ? "Vertex fallback" : "",
     ]

@@ -5,7 +5,7 @@ import { cacheBuild, version } from "./tools/cache";
 import { rmSync, readFileSync, writeFileSync } from "node:fs";
 const world = version(readFileSync("public/assets/manifest.json", "utf8"));
 import { createRequire } from "node:module";
-import { mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 const files = (dir: string) =>
   readdirSync("public/assets/" + dir).map((f) => "./assets/" + dir + "/" + f);
 export default {
@@ -73,6 +73,7 @@ export default {
       ...files("characters"),
       ...files("vegetation"),
       ...files("lighting"),
+      ...(existsSync("public/assets/weather") ? files("weather") : []),
     ]),
   },
 };

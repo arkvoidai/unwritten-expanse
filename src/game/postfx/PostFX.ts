@@ -134,7 +134,7 @@ export class PostFXGraph {
           "mistUV",
           "sunDisk",
           "skyTint",
-          "drops",
+          "drops", "rainFilm",
         ],
         ["sourceRGB", "sceneZ", "atlas", "fogLayer"],
         ratio,
@@ -155,6 +155,11 @@ export class PostFXGraph {
           h = source.height;
         const a = atmosphere.current;
         const [warm, noon, night] = weights(a.light, a.daylight);
+        const weather = scene.metadata.weather;
+        const rain = weather && scene.fogDensity<.02 ? (1-weather.cover)*atmosphere.weather.rain : 0;
+        const view = camera.getViewMatrix().m;
+        const crosswind = weather ? view[0]*weather.wind.x+view[8]*weather.wind.z : 0;
+        e.setFloat4("rainFilm",rain,atmosphere.weather.overcast,crosswind,weather?.elapsed??0);
         const indoor = scene.metadata.local.sky.y;
         const focus = on("dof") && gameplay.mode !== "play" && depth;
         e.setTextureFromPostProcess("sourceRGB", source);
@@ -172,7 +177,7 @@ export class PostFXGraph {
           mist.disk.u,
           mist.disk.v,
           useAO && !engine.isWebGPU ? 0 : mist.radial,
-          mist.drop,
+          Math.max(mist.drop,mist.settings.droplets?rain*.65:0),
         );
         e.setColor3("skyTint", scene.fogColor);
         e.setFloat("drops", mist.time);

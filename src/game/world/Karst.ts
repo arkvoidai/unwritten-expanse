@@ -67,14 +67,14 @@ function cards(scene: Scene) {
   m.specularColor = Color3.Black();
   m.backFaceCulling = false;
   m
-    .AddUniform("weatherWS", "vec2", scene.metadata.library.weather)
+    .AddUniform("weatherWS", "vec2", scene.metadata.library.weather).AddUniform("wetFlow","vec4",scene.metadata.library.wetFlow)
     .AddUniform("mapOrigin", "vec3", scene.activeCamera!.position)
     .Fragment_Custom_Diffuse(`
  #define REACH_RELATIVE
  if(baseColor.a<.74)discard;
  normalW=normalize(baseColor.rgb*2.-1.);
  baseColor.rgb=mix(vec3(.53,.52,.5),vec3(.295,.341,.224),smoothstep(.42,.95,normalW.y))*baseColor.a;
- baseColor.rgb=mix(baseColor.rgb*(1.-weatherWS.x*.22),vec3(.85),weatherWS.y*max(0.,normalW.y));`);
+ baseColor.rgb=mix(baseColor.rgb*(1.-weatherWS.x*.22),vec3(.85),weatherWS.y*smoothstep(wetFlow.x-60.,wetFlow.x+75.,vPositionW.y+mapOrigin.y)*max(0.,normalW.y));`);
   return m;
 }
 export async function karst(

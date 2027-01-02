@@ -172,6 +172,7 @@ export function reach(
     Texture.BILINEAR_SAMPLINGMODE,
   );
   const origin = new Vector2(),
+    flood = new Vector2(),
     sample = dry(),
     cam = dry(),
     rings = new Float32Array(36).fill(-100);
@@ -189,7 +190,15 @@ export function reach(
     const c = scene.activeCamera!.position;
     time += dt;
     scene.metadata.waterClock.x = time;
-    mat.setFloat("seconds", time);
+    mat.setFloat("seconds", time).setVector2("flood",flood.set(water.rise,water.runoff));
+    const rainfall=state.weather.rain
+    if(rainfall>.03&&time-rings[(start+rings.length-1)%rings.length]>.12/rainfall){
+      const x=p.x+5*Math.sin(time*71.7),z=p.z+5*Math.sin(time*83.2)
+      if(water.isWater(x,z)){
+        rings[start]=x;rings[start+1]=z;rings[start+2]=time
+        start=(start+3)%rings.length
+      }
+    }
     const cell = water.sample(p.x, p.z, sample),
       touch = cell.isWater && p.y <= cell.surfaceY + 0.07;
     if (touch && (!wet || (time - last > 0.27 && p.speed > 0.23))) {
@@ -202,7 +211,7 @@ export function reach(
       audio.splashes++;
     }
     wet = touch;
-    if (time - stamp > 0.045 && time - last < 2.6) {
+    if (time - stamp > 0.045 && (time-last<2.6||time-rings[(start+rings.length-1)%rings.length]<2.6)) {
       stamp = time;
       origin.set(p.x, p.z);
       for (let i = 0; i < n * n; i++) {
@@ -228,7 +237,7 @@ export function reach(
       wake.update(bytes);
     }
     const distance = Vector3.Distance(c, impact);
-    audio.roar = Math.max(0, 1 - distance / 140);
+    audio.roar = Math.min(1,(1+.35*water.runoff)*Math.max(0, 1 - distance / 140));
     spray.emitRate =
       distance < 480 && scene.metadata.mist.enabled && !under
         ? scene.metadata.device.config.particles *

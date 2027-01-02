@@ -1,6 +1,7 @@
 import {
   RawTexture,
   Texture,
+  Vector2,
   Vector3,
   Vector4,
   Scene,
@@ -10,7 +11,7 @@ import {
 import type { AtmosphereState } from "../../world/atmosphere/AtmosphereState";
 import { budget, cover, project } from "./model";
 declare const __AIR__: string;
-export const mistNames = ["vapour", "sunMist", "plume", "skyEye"];
+export const mistNames = ["vapour", "sunMist", "plume", "skyEye","weatherCell"];
 export const fields = `
 #define REACH_MIST
 uniform sampler2D airAtlas;
@@ -18,6 +19,7 @@ uniform vec4 vapour;
 uniform vec4 sunMist;
 uniform vec4 plume;
 uniform vec3 skyEye;
+uniform vec2 weatherCell;
 `;
 export class MistState {
   density = 1;
@@ -30,6 +32,7 @@ export class MistState {
   shafts = 0;
   radial = 0;
   disk = project(0, 0, -1);
+  readonly cell=new Vector2();
   readonly vapour = new Vector4();
   readonly sunMist = new Vector4();
   readonly plume = new Vector4(0, -999, 0, 0);
@@ -96,6 +99,7 @@ export class MistState {
       amount,
       this.enabled ? (this.coverage ?? cover(s.cloud)) : 0,
     );
+    this.cell.set(this.atmosphere.weather.cellPhase,this.atmosphere.weather.regionalCloud);
     this.sunMist.set(s.sx, s.sy, s.sz, +this.settings.detail);
     this.plume.w = outside * this.density;
     const d = Math.hypot(
@@ -124,6 +128,6 @@ export class MistState {
       .setVector4("vapour", this.vapour)
       .setVector4("sunMist", this.sunMist)
       .setVector4("plume", this.plume)
-      .setVector3("skyEye", this.scene.activeCamera!.position);
+      .setVector2("weatherCell",this.cell).setVector3("skyEye", this.scene.activeCamera!.position);
   }
 }
