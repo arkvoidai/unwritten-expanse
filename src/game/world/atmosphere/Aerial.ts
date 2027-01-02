@@ -25,6 +25,29 @@ float tau=slopeDepth;
 #ifdef REACH_HALL
  tau*=1.-.85*room;
 #endif
+#ifdef REACH_MIST
+ #ifdef REACH_RELATIVE
+ vec3 endpoint=vPositionW+mapOrigin;
+ #else
+ vec3 endpoint=vPositionW;
+ #endif
+ vec3 sampleAir=endpoint-.32*airPath;
+ vec2 basinUV=sampleAir.xz/4096.+.5;
+ vec2 basin=texture2D(airAtlas,basinUV).rg*(1.-smoothstep(.46,.5,max(abs(basinUV.x-.5),abs(basinUV.y-.5))));
+ float wisp=texture2D(airAtlas,(sampleAir.xz-vapour.xy)/370.).b;
+ float startY=endpoint.y-airPath.y;
+ float span=abs(airPath.y)/58.;
+ float integrated=exp(min(1.5,(45.-min(startY,endpoint.y))/58.))*(span<.001?1.-.5*span:(1.-exp(-span))/span);
+ float poolDepth=integrated*(.14+.66*basin.r+.55*basin.g)*(.48+wisp);
+ vec3 toPool=plume.xyz-endpoint;
+ vec3 nearest=toPool+airPath*clamp(-dot(toPool,airPath)/(airRange*airRange),0.,1.);
+ float sprayPath=plume.w*exp(-dot(nearest,nearest)*.004)*min(.45,airRange*.015);
+ tau+=min(1.45,poolDepth*vapour.z*airRange*.003)+sprayPath;
+ vec2 groundUV=endpoint.xz+sunMist.xz*max(0.,1250.-endpoint.y)/max(.14,sunMist.y);
+ float cloudMap=texture2D(airAtlas,(groundUV-vapour.xy)/2400.).b;
+ float shadeCloud=smoothstep(.59,.74,cloudMap+vapour.w*.36);
+ color.rgb*=1.-.23*shadeCloud*smoothstep(.02,.22,sunMist.y)*step(.001,vapour.w)*step(vFogInfos.w,.02);
+#endif
 float toward=pow(max(0.,dot(airPath.xz/airRange,vFogInfos.yz)),6.);
 vec3 scatter=vFogColor+vec3(.125,.067,.024)*toward;
 #ifdef PBR
@@ -43,7 +66,7 @@ color=vec4(mix(scatter,color.rgb,exp(-tau)),color.a);
 `;
 export function installAerial() {
   ShaderStore.IncludesShadersStore.fogFragment = air;
-  ShaderStore.IncludesShadersStoreWGSL.fogFragment = air
+  ShaderStore.IncludesShadersStoreWGSL.fogFragment = air.replace(/#ifdef REACH_MIST[\s\S]*?float toward=/,"float toward=")
     .replace(/(vec3|float) (\w+)=/g, "let $2=")
     .replace("let scatter", "var scatter")
     .replaceAll("vec3(", "vec3f(")

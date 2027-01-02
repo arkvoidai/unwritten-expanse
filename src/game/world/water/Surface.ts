@@ -1,3 +1,4 @@
+import {fields,mistNames} from "../../atmosphere/mist/MistState"
 import {
   Mesh,
   RawTexture,
@@ -198,7 +199,7 @@ export function surface(
       attributes: ["position", "uv"],
       defines: phone ? [] : ["#define DESKTOP_WATER"],
       needAlphaBlending: true,
-      uniforms: [
+      uniforms: [...mistNames,
         "worldViewProjection",
         "vEyePosition",
         "vFogInfos",
@@ -214,7 +215,7 @@ export function surface(
         "phaseLight",
         "clockAngle",
       ],
-      samplers: ["hydro", "patterns", "wake", "probe", "relief"],
+      samplers: ["airAtlas","hydro", "patterns", "wake", "probe", "relief"],
     },
   );
   mat.backFaceCulling = false;

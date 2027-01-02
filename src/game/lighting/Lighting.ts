@@ -121,8 +121,10 @@ export class Lighting {
 export function local(m: CustomMaterial, detail = false) {
   const lights: Lighting = m.getScene().metadata.local;
   if (!lights) return "";
+  const mist=m.getScene().metadata.mist
+  if(mist)m.AddUniform("airAtlas","sampler2D",mist.atlas).AddUniform("vapour","vec4",mist.vapour).AddUniform("sunMist","vec4",mist.sunMist).AddUniform("plume","vec4",mist.plume)
   m.AddUniform("lamplight", "vec4", lights.sky);
-  let code = "";
+  let code = mist?"\n#define REACH_MIST\n":"";
   lights.values.forEach((v, i) => {
     m.AddUniform("lamp" + i, "vec4", v).AddUniform(
       "cone" + i,
