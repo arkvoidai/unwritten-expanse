@@ -34,3 +34,5 @@ jobs:
         run: pnpm exec playwright test tests/mist.spec.ts
       - name: Check weather, shelter, wet stone and lightning duration
         run: pnpm exec playwright test tests/weather.spec.ts
+      - name: Walk three ruins and count stone and foliage draws
+        run: pnpm exec playwright test tests/ruins.spec.ts
